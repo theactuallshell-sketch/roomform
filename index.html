@@ -217,36 +217,31 @@ function draw(bad){
     polygon(feet,topView?p.color:'#66544833',outline);
     hits.push({id:p.id,poly:feet});
     if(topView)continue;
-    furnitureFaces(p,view,depth).forEach(f=>{polygon(f.poly,f.fill,outline||'#51463a44');hits.push({id:p.id,poly:f.poly});});
+    furnitureFaces(p,view,depth).forEach(f=>{polygon(f.poly,f.fill,f.fill);hits.push({id:p.id,poly:f.poly});});
   }
   if(!topView)for(const i of [0,1,2,3])if(!backWalls.includes(i))wallPanel(i,true);
 }
-function furnitureFaces(p,view,depth){
-  const faces=[];
-  const t=p.a*Math.PI/180;
-  const point=(u,y,v)=>[p.x+(u-.5)*p.w*Math.cos(t)-(v-.5)*p.d*Math.sin(t),y*p.h,p.z+(u-.5)*p.w*Math.sin(t)+(v-.5)*p.d*Math.cos(t)];
+const furnitureMeshes=new Map();
+function furnitureMesh(p){
+  const key=JSON.stringify([p.type,p.sku,p.color]);
+  if(furnitureMeshes.has(key))return furnitureMeshes.get(key);
+  const parts=[];
   function part(x,y,z,w,h,d,color){
-    const pts=[[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d],[x,y+h,z],[x+w,y+h,z],[x+w,y+h,z+d],[x,y+h,z+d]].map(q=>point(...q));
-    for(const [indices,shade] of [[[0,1,5,4],.72],[[1,2,6,5],.85],[[2,3,7,6],.9],[[3,0,4,7],.78],[[4,5,6,7],1.13]]){
-      const vertices=indices.map(i=>pts[i]),poly=vertices.map(view);
-      const [a,b,c]=poly;
-      if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=0)continue;
-      const rgb=[1,3,5].map(i=>Math.min(255,Math.round(parseInt(color.slice(i,i+2),16)*shade)));
-      faces.push({poly,fill:'rgb('+rgb.join(',')+')',depth:vertices.reduce((sum,q)=>sum+depth(q),0)/4});
-    }
+    const end=[x+w,y+h,z+d].map(n=>Number(n.toFixed(6)));
+    parts.push({start:[x,y,z],end,color});
   }
   function legs(top){for(const x of [0,.89])for(const z of [0,.89])part(x,0,z,.11,top,.11,'#694f3d');}
   if(['Sofa','Armchair'].includes(p.type)){
     legs(.18);part(0,.17,0,1,.31,1,p.color);part(0,.42,0,1,.58,.22,p.color);
     for(const x of [0,.84])part(x,.47,.22,.16,.27,.78,p.color);
-    part(.16,.47,.23,.68,.1,.75,p.color);
+    part(.16,.47,.22,.68,.1,.78,p.color);
   }else if(p.type==='Bed'){
     legs(.15);part(0,.12,0,1,.18,1,p.color);part(0,.3,.09,1,.17,.91,'#e5ddcf');part(0,.47,.36,1,.04,.64,p.color);
     part(0,.27,0,1,.73,.09,p.color);for(const x of [.07,.54])part(x,.47,.12,.39,.09,.22,'#f7f1e7');
   }else if(['Desk','Coffee table'].includes(p.type)){
     legs(.89);part(0,.89,0,1,.11,1,p.color);
-    if(p.sku==='401.042.94')part(.11,.35,.08,.78,.06,.84,p.color);
-    if(p.sku==='102.447.43')part(.68,.05,.05,.32,.84,.95,p.color);
+    if(p.sku==='401.042.94')part(.06,.35,.06,.88,.06,.88,p.color);
+    if(p.sku==='102.447.43')part(.68,0,0,.32,.89,1,p.color);
   }else if(p.sku==='206.316.39'){
     for(const x of [0,.47,.94])part(x,0,0,.06,1,1,p.color);
     for(const y of [0,.47,.94])part(0,y,0,1,.06,1,p.color);
@@ -254,8 +249,47 @@ function furnitureFaces(p,view,depth){
     part(0,0,0,1,1,.11,p.color);for(const x of [0,.94])part(x,0,.11,.06,1,.89,p.color);
     for(const y of [0,.24,.48,.72,.95])part(.06,y,.11,.88,.05,.89,p.color);
   }else part(0,0,0,1,1,1,p.color);
-  faces.sort((a,b)=>a.depth-b.depth);
-  return faces;
+  // Split at each join and emit only the exterior of the combined parts.
+  const axes=[0,1,2].map(axis=>[...new Set(parts.flatMap(p=>[p.start[axis],p.end[axis]]))].sort((a,b)=>a-b));
+  const [xs,ys,zs]=axes;
+  const cells=xs.slice(1).map((x,i)=>ys.slice(1).map((y,j)=>zs.slice(1).map((z,k)=>{
+    const mid=[(x+xs[i])/2,(y+ys[j])/2,(z+zs[k])/2];
+    return parts.findLast(p=>mid.every((v,axis)=>v>=p.start[axis]&&v<p.end[axis]))?.color;
+  })));
+  const mesh=[];
+  const sides=[
+    [0,0,-1,[0,1,5,4],.72],
+    [1,0,0,[1,2,6,5],.85],
+    [0,0,1,[2,3,7,6],.9],
+    [-1,0,0,[3,0,4,7],.78],
+    [0,1,0,[4,5,6,7],1.13]
+  ];
+  cells.forEach((column,i)=>column.forEach((row,j)=>row.forEach((color,k)=>{
+    if(!color)return;
+    const x=xs[i],y=ys[j],z=zs[k],X=xs[i+1],Y=ys[j+1],Z=zs[k+1];
+    const points=[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z],[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]];
+    for(const [dx,dy,dz,indices,shade] of sides){
+      if(cells[i+dx]?.[j+dy]?.[k+dz])continue;
+      const rgb=[1,3,5].map(n=>Math.min(255,Math.round(parseInt(color.slice(n,n+2),16)*shade)));
+      mesh.push({points:indices.map(n=>points[n]),fill:'rgb('+rgb.join(',')+')'});
+    }
+  })));
+  furnitureMeshes.set(key,mesh);
+  return mesh;
+}
+function furnitureFaces(p,view,depth){
+  const faces=[];
+  const t=p.a*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  for(const {points,fill} of furnitureMesh(p)){
+    const vertices=points.map(([u,y,v])=>{
+      const x=(u-.5)*p.w,z=(v-.5)*p.d;
+      return [p.x+x*c-z*s,y*p.h,p.z+x*s+z*c];
+    });
+    const poly=vertices.map(view),[a,b,d]=poly;
+    if((b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])<=0)continue;
+    faces.push({poly,fill,depth:vertices.reduce((sum,q)=>sum+depth(q),0)/4});
+  }
+  return faces.sort((a,b)=>a.depth-b.depth);
 }
 function contains(poly,x,y){
   return poly.reduce((inside,[a,b],i)=>{
@@ -291,7 +325,7 @@ function paintPreview(canvas,product){
   const depth=([x,y,z])=>.82*(s*x+c*z)+.57*y;
   for(const {poly,fill} of furnitureFaces(p,view,depth)){
     g.beginPath();poly.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
-    g.fillStyle=fill;g.fill();g.strokeStyle='#493f352f';g.stroke();
+    g.fillStyle=fill;g.fill();g.strokeStyle=fill;g.stroke();
   }
 }
 let lastPickerKey;
