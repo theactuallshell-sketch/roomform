@@ -8,6 +8,7 @@
 @media(min-width:1051px){.layout{grid-template-columns:220px minmax(0,1fr) 285px}}
 @media(max-width:1050px){.picker-results{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-height:400px}}
 .map-viewport{position:relative;background:#edebe2;border-radius:7px}.map-viewport svg{display:block;width:100%;height:auto;max-height:200px}.map-viewport polygon{cursor:pointer;stroke-width:1.5}.map-viewport polygon:focus-visible{outline:none;stroke:#222d20;stroke-width:3}.piece-tooltip{position:absolute;z-index:2;pointer-events:none;max-width:calc(100% - 8px);padding:4px 8px;color:#fff;background:#282b24;border-radius:5px;font-size:12px;overflow-wrap:anywhere}
+.touch-help{display:none}@media(pointer:coarse){.mouse-help{display:none}.touch-help{display:inline}}
 </style>
 <body><header><strong>Room<span>form</span></strong><small>3D room planner</small></header>
 <main>
@@ -20,7 +21,7 @@
 <button id="custom" class="primary full">+ Custom piece</button></aside>
 <section class="stage" aria-label="Room preview"><div class="toolbar"><strong id="roomSize"></strong><div class="tools"><button id="perspective" aria-pressed="true">3D</button><button id="top" aria-pressed="false">Top</button><button id="left" aria-label="Orbit left">↶</button><button id="right" aria-label="Orbit right">↷</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div class="viewport"><canvas id="scene" aria-label="Interactive 3D furniture layout"></canvas><div class="piece-tooltip" id="sceneTooltip" hidden></div></div>
-<div class="footer"><span>Drag furniture to move · drag empty space to orbit in 3D</span><span id="fit" class="badge" aria-live="polite"></span></div></section>
+<div class="footer"><span><span class="mouse-help">Drag furniture to move · right-drag to orbit · scroll to zoom</span><span class="touch-help">Drag furniture to move · drag empty space to orbit in 3D</span></span><span id="fit" class="badge" aria-live="polite"></span></div></section>
 <aside class="panel inspector"><h2>Room map</h2><div class="map-viewport"><svg id="roomMap" viewBox="0 0 240 156" role="group" aria-label="Top-down room map"><rect id="mapFloor" fill="#e1cbb0" stroke="#a98969"></rect><g id="mapPieces"></g></svg><div class="piece-tooltip" id="mapTooltip" hidden></div></div>
 <div class="line"></div><section aria-labelledby="pickerTitle"><h2 class="picker-head" id="pickerTitle">Pick furniture</h2><p class="picker-note">IKEA U.S. measurements · original 3D previews</p>
 <div class="picker-controls"><label>Search IKEA items<input id="productSearch" type="search" placeholder="Name or article number"></label><label>Furniture type<select id="productType"><option value="">All types</option></select></label></div>
@@ -354,11 +355,13 @@ function sceneItem(x,y){
 let drag;
 canvas.onpointerleave=()=>{sceneTooltip.hidden=true;};
 canvas.onpointerdown=e=>{
-  if(e.button!==0||drag||!projection)return;
+  if(drag||!projection||(e.button!==0&&e.button!==2))return;
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-  const p=sceneItem(x,y);
+  const p=e.button===0?sceneItem(x,y):undefined;
+  const orbit=!topView&&(e.button===2||(e.pointerType==='touch'&&!p));
+  if(!p&&!orbit)return;
   sceneTooltip.hidden=true;
-  drag={pointer:e.pointerId,p,x,y,start:projection(x,y),px:p?.x,pz:p?.z,angle};
+  drag={pointer:e.pointerId,p,x,start:projection(x,y),px:p?.x,pz:p?.z,angle};
   canvas.setPointerCapture(e.pointerId);
   if(p){selected=p.id;refresh();}
 };
@@ -367,10 +370,23 @@ canvas.onpointermove=e=>{
   if(!drag){showPieceName(sceneTooltip,sceneItem(x,y),e.clientX,e.clientY);return;}
   if(drag.pointer!==e.pointerId)return;
   if(drag.p){const [u,v]=projection(x,y);drag.p.x=Math.max(-100000,Math.min(100000,drag.px+u-drag.start[0]));drag.p.z=Math.max(-100000,Math.min(100000,drag.pz+v-drag.start[1]));}
-  else if(!topView)angle=drag.angle+(x-drag.x)/140;
+  else angle=drag.angle+(x-drag.x)/140;
   redraw();
 };
-canvas.onpointerup=canvas.onpointercancel=e=>{if(drag?.pointer===e.pointerId){if(drag.p)save();drag=null;refresh();}};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(drag?.pointer!==e.pointerId)return;
+  if(drag.p)save();
+  drag=null;refresh();
+};
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.addEventListener('wheel',e=>{
+  if(e.ctrlKey||!e.deltaY)return;
+  e.preventDefault();
+  if(drag)return;
+  const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+  const steps=Math.max(-3,Math.min(3,-e.deltaY*unit/100));
+  zoomBy(steps);
+},{passive:false});
 function paintPreview(canvas,product){
   const [w,d,h]=product.inches;
   const p={w,d,h,x:0,z:0,a:0,type:product.type,color:product.color,sku:product.sku};
@@ -422,7 +438,12 @@ el('units').onchange=e=>{state.unit=e.target.value;save();refresh();};
 function mode(top){sceneTooltip.hidden=true;topView=top;el('top').setAttribute('aria-pressed',String(top));el('perspective').setAttribute('aria-pressed',String(!top));redraw();}
 el('top').onclick=()=>mode(true);el('perspective').onclick=()=>mode(false);
 el('left').onclick=()=>{angle-=Math.PI/8;mode(false);};el('right').onclick=()=>{angle+=Math.PI/8;mode(false);};
-el('minus').onclick=()=>{zoom=Math.max(.35,zoom/1.2);redraw();};el('plus').onclick=()=>{zoom=Math.min(4,zoom*1.2);redraw();};
+function zoomBy(steps){
+  zoom=Math.max(.35,Math.min(4,zoom*1.2**steps));
+  sceneTooltip.hidden=true;
+  redraw();
+}
+el('minus').onclick=()=>zoomBy(-1);el('plus').onclick=()=>zoomBy(1);
 el('export').onclick=()=>{
   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
   a.href=url;a.download='roomform-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
