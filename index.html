@@ -195,29 +195,17 @@ function draw(bad){
   for(let z=grid;z<r.d;z+=grid)line([0,0,z],[r.w,0,z]);
   ctx.stroke();
   const backWalls=[c>=0?0:2,s>=0?3:1];
-  function wallPanel(i,dotted){
+  function wallPanel(i,dashed){
     const a=corners[i],b=corners[(i+1)%4],wall=Math.min(r.h,85);
     const panel=[a,b,[b[0],wall,b[2]],[a[0],wall,a[2]]].map(view);
-    if(!dotted){
+    if(!dashed){
       polygon(panel,i%2?'#c7cbb8':'#f5f0e1','#b7b8a8');
       return;
     }
-    polygon(panel,'#e8e5d8','#a6a896');
     ctx.save();
-    ctx.clip();
-    const xs=panel.map(point=>point[0]),ys=panel.map(point=>point[1]);
-    const maxX=Math.min(W,Math.max(...xs)),maxY=Math.min(H,Math.max(...ys));
-    ctx.beginPath();
-    for(let x=Math.max(0,Math.floor(Math.min(...xs)/8)*8);x<=maxX;x+=8){
-      for(let y=Math.max(0,Math.floor(Math.min(...ys)/8)*8);y<=maxY;y+=8){
-        ctx.moveTo(x+1.1,y);
-        ctx.arc(x,y,1.1,0,Math.PI*2);
-      }
-    }
-    ctx.fillStyle='#858978';
-    ctx.fill();
+    ctx.setLineDash([7,5]);
+    polygon(panel,null,'#767b69');
     ctx.restore();
-    hits.push({id:null,poly:panel});
   }
   if(!topView)for(const i of backWalls)wallPanel(i,false);
   hits=[];
