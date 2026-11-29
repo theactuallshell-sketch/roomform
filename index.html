@@ -194,14 +194,32 @@ function draw(bad){
   for(let x=grid;x<r.w;x+=grid)line([x,0,0],[x,0,r.d]);
   for(let z=grid;z<r.d;z+=grid)line([0,0,z],[r.w,0,z]);
   ctx.stroke();
-  if(!topView){
-    const wall=Math.min(r.h,85);
-    const walls=[c>=0?[0,1]:[2,3],s>=0?[3,0]:[1,2]];
-    for(const [i,j] of walls){
-      const a=corners[i],b=corners[j];
-      polygon([a,b,[b[0],wall,b[2]],[a[0],wall,a[2]]].map(view),i%2?'#c7cbb8':'#f5f0e1','#b7b8a8');
+  const backWalls=[c>=0?0:2,s>=0?3:1];
+  function wallPanel(i,dotted){
+    const a=corners[i],b=corners[(i+1)%4],wall=Math.min(r.h,85);
+    const panel=[a,b,[b[0],wall,b[2]],[a[0],wall,a[2]]].map(view);
+    if(!dotted){
+      polygon(panel,i%2?'#c7cbb8':'#f5f0e1','#b7b8a8');
+      return;
     }
+    polygon(panel,'#e8e5d8','#a6a896');
+    ctx.save();
+    ctx.clip();
+    const xs=panel.map(point=>point[0]),ys=panel.map(point=>point[1]);
+    const maxX=Math.min(W,Math.max(...xs)),maxY=Math.min(H,Math.max(...ys));
+    ctx.beginPath();
+    for(let x=Math.max(0,Math.floor(Math.min(...xs)/8)*8);x<=maxX;x+=8){
+      for(let y=Math.max(0,Math.floor(Math.min(...ys)/8)*8);y<=maxY;y+=8){
+        ctx.moveTo(x+1.1,y);
+        ctx.arc(x,y,1.1,0,Math.PI*2);
+      }
+    }
+    ctx.fillStyle='#858978';
+    ctx.fill();
+    ctx.restore();
+    hits.push({id:null,poly:panel});
   }
+  if(!topView)for(const i of backWalls)wallPanel(i,false);
   hits=[];
   const depth=([x,y,z])=>rise*(s*x+c*z)+tilt*y;
   const ordered=state.items.slice().sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]));
@@ -213,6 +231,7 @@ function draw(bad){
     if(topView)continue;
     furnitureFaces(p,view,depth).forEach(f=>{polygon(f.poly,f.fill,outline||'#51463a44');hits.push({id:p.id,poly:f.poly});});
   }
+  if(!topView)for(const i of [0,1,2,3])if(!backWalls.includes(i))wallPanel(i,true);
 }
 function furnitureFaces(p,view,depth){
   const faces=[];
