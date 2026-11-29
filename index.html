@@ -2,11 +2,12 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Roomform — 3D room planner</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#282b24;font:14px system-ui,sans-serif}header{height:70px;padding:0 4vw;background:#fcfbf7;border-bottom:1px solid #deded4;display:flex;align-items:center;justify-content:space-between}header strong{font: bold 25px Georgia;letter-spacing:-.6px}header strong span{color:#667a51}header small{color:#595d51}main{max-width:1500px;margin:auto;padding:30px 4vw}.intro{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:22px}h1{font:normal clamp(34px,5vw,54px)/1 Georgia;margin:0 0 9px;letter-spacing:-2px}p{margin:0;color:#555a4f}.layout{display:grid;grid-template-columns:245px minmax(0,1fr) 245px;gap:14px;align-items:start}.panel,.stage{background:#fcfbf8;border:1px solid #deded4;border-radius:12px;overflow:hidden}.panel{padding:16px}h2{font-size:15px;margin:0 0 13px}.line{height:1px;background:#e5e3db;margin:16px 0}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pair{grid-template-columns:1fr 1fr}label{display:grid;gap:4px;color:#555a4f;font-size:12px}input,select,button{font:inherit;color:inherit;border:1px solid #d9dcd0;border-radius:7px;background:#fffefa;padding:8px;min-width:0}button{cursor:pointer;font-weight:600}button:hover{background:#e9ede1}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #517041;outline-offset:2px}.primary{background:#394e35;border-color:#394e35;color:white}.primary:hover{background:#4d6246}.full{width:100%;margin-top:8px}.catalog{display:grid;gap:6px}.catalog button,.item{text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;gap:5px}.catalog button span{color:#617451}.toolbar,.footer{padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.toolbar strong{font-size:13px}.tools{display:flex;gap:4px}.tools button{font-size:12px;padding:5px 8px}button[aria-pressed=true],.item.active{background:#e0e8d9;border-color:#a3b397}.viewport{background:#e9e7de;position:relative}canvas{width:100%;height:clamp(345px,54vh,620px);display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.footer{font-size:12px;color:#555a4f}.badge{font-size:12px;padding:6px 9px;border-radius:20px;background:#e4ecd9;color:#34482e}.badge.warn{background:#f9e3d9;color:#873e2d}.item{margin-bottom:5px;font-size:13px;overflow-wrap:anywhere}.dot{width:9px;height:9px;border-radius:100%;flex:none}.item span:first-child{flex:1}.issue{font-size:12px;color:#923d2d;margin:6px 0;overflow-wrap:anywhere}.hint{font-size:12px;line-height:1.5}.remove{color:#883d2e}.space{margin-top:9px}#status{font-size:12px;min-height:16px}.actions{display:flex;gap:6px;flex-wrap:wrap}
+*{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#282b24;font:14px system-ui,sans-serif}header{height:70px;padding:0 4vw;background:#fcfbf7;border-bottom:1px solid #deded4;display:flex;align-items:center;justify-content:space-between}header strong{font: bold 25px Georgia;letter-spacing:-.6px}header strong span{color:#667a51}header small{color:#595d51}main{max-width:1500px;margin:auto;padding:30px 4vw}.intro{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:22px}h1{font:normal clamp(34px,5vw,54px)/1 Georgia;margin:0 0 9px;letter-spacing:-2px}p{margin:0;color:#555a4f}.layout{display:grid;grid-template-columns:245px minmax(0,1fr) 245px;gap:14px;align-items:start}.panel,.stage{background:#fcfbf8;border:1px solid #deded4;border-radius:12px;overflow:hidden}.panel{padding:16px}h2{font-size:15px;margin:0 0 13px}.line{height:1px;background:#e5e3db;margin:16px 0}.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.pair{grid-template-columns:1fr 1fr}label{display:grid;gap:4px;color:#555a4f;font-size:12px}input,select,button{font:inherit;color:inherit;border:1px solid #d9dcd0;border-radius:7px;background:#fffefa;padding:8px;min-width:0}button{cursor:pointer;font-weight:600}button:hover{background:#e9ede1}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #517041;outline-offset:2px}.primary{background:#394e35;border-color:#394e35;color:white}.primary:hover{background:#4d6246}.full{width:100%;margin-top:8px}.catalog{display:grid;gap:6px}.catalog button,.catalog button span{color:#617451}.toolbar,.footer{padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.toolbar strong{font-size:13px}.tools{display:flex;gap:4px}.tools button{font-size:12px;padding:5px 8px}button[aria-pressed=true]{background:#e0e8d9;border-color:#a3b397}.viewport{background:#e9e7de;position:relative}canvas{width:100%;height:clamp(345px,54vh,620px);display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.footer{font-size:12px;color:#555a4f}.badge{font-size:12px;padding:6px 9px;border-radius:20px;background:#e4ecd9;color:#34482e}.badge.warn{background:#f9e3d9;color:#873e2d}.hint{font-size:12px;line-height:1.5}.remove{color:#883d2e}.space{margin-top:9px}#status{font-size:12px;min-height:16px}.actions{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:1050px){.layout{grid-template-columns:195px minmax(0,1fr)}.inspector{grid-column:1/-1}}@media(max-width:670px){main{padding:18px 12px}.layout{display:flex;flex-direction:column}.stage,.panel{width:100%}.stage{order:-1}.intro{align-items:start;flex-direction:column}header{height:54px}.catalog{grid-template-columns:1fr 1fr}}
-.picker-head{margin:0 0 5px}.picker-controls{display:grid;gap:8px;margin:12px 0}.picker-results{display:grid;gap:8px;max-height:455px;overflow:auto;padding:2px 5px 3px 2px}.product{border:1px solid #deded4;border-radius:8px;padding:8px;background:#fffefa}.product canvas{height:90px;width:100%;object-fit:contain;cursor:default;background:#edebe2;border-radius:5px;margin-bottom:7px}.product-title{display:block;font-size:14px}.product small{display:block;color:#555a4f;margin:3px 0}.product-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:7px}.product-actions a{color:#425e3b;font-size:12px}.product-actions button{font-size:12px;padding:5px 8px}.picker-note{font-size:11px;color:#555a4f;line-height:1.4}.edit-details summary{cursor:pointer;font-weight:600}.edit-details[open] summary{margin-bottom:10px}#items{max-height:210px;overflow:auto;padding:2px}
+.picker-head{margin:0 0 5px}.picker-controls{display:grid;gap:8px;margin:12px 0}.picker-results{display:grid;gap:8px;max-height:455px;overflow:auto;padding:2px 5px 3px 2px}.product{border:1px solid #deded4;border-radius:8px;padding:8px;background:#fffefa}.product canvas{height:90px;width:100%;object-fit:contain;cursor:default;background:#edebe2;border-radius:5px;margin-bottom:7px}.product-title{display:block;font-size:14px}.product small{display:block;color:#555a4f;margin:3px 0}.product-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:7px}.product-actions a{color:#425e3b;font-size:12px}.product-actions button{font-size:12px;padding:5px 8px}.picker-note{font-size:11px;color:#555a4f;line-height:1.4}.edit-details summary{cursor:pointer;font-weight:600}.edit-details[open] summary{margin-bottom:10px}
 @media(min-width:1051px){.layout{grid-template-columns:220px minmax(0,1fr) 285px}}
 @media(max-width:1050px){.picker-results{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-height:400px}}
+.map-viewport{position:relative;background:#edebe2;border-radius:7px}.map-viewport svg{display:block;width:100%;height:auto;max-height:200px}.map-viewport polygon{cursor:pointer;stroke-width:1.5}.map-viewport polygon:focus-visible{outline:none;stroke:#222d20;stroke-width:3}.piece-tooltip{position:absolute;z-index:2;pointer-events:none;max-width:calc(100% - 8px);padding:4px 8px;color:#fff;background:#282b24;border-radius:5px;font-size:12px;overflow-wrap:anywhere}
 </style>
 <body><header><strong>Room<span>form</span></strong><small>3D room planner</small></header>
 <main>
@@ -18,9 +19,9 @@
 <div class="line"></div><h2>Generic furniture</h2><div id="catalog" class="catalog"></div>
 <button id="custom" class="primary full">+ Custom piece</button></aside>
 <section class="stage" aria-label="Room preview"><div class="toolbar"><strong id="roomSize"></strong><div class="tools"><button id="perspective" aria-pressed="true">3D</button><button id="top" aria-pressed="false">Top</button><button id="left" aria-label="Orbit left">↶</button><button id="right" aria-label="Orbit right">↷</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
-<div class="viewport"><canvas id="scene" aria-label="Interactive 3D furniture layout"></canvas></div>
+<div class="viewport"><canvas id="scene" aria-label="Interactive 3D furniture layout"></canvas><div class="piece-tooltip" id="sceneTooltip" hidden></div></div>
 <div class="footer"><span>Drag furniture to move · drag empty space to orbit in 3D</span><span id="fit" class="badge" aria-live="polite"></span></div></section>
-<aside class="panel inspector"><h2>Layout <span id="count"></span></h2><div id="items"></div><div id="issues"></div>
+<aside class="panel inspector"><h2>Room map</h2><div class="map-viewport"><svg id="roomMap" viewBox="0 0 240 156" role="group" aria-label="Top-down room map"><rect id="mapFloor" fill="#e1cbb0" stroke="#a98969"></rect><g id="mapPieces"></g></svg><div class="piece-tooltip" id="mapTooltip" hidden></div></div>
 <div class="line"></div><section aria-labelledby="pickerTitle"><h2 class="picker-head" id="pickerTitle">Pick furniture</h2><p class="picker-note">IKEA U.S. measurements · original 3D previews</p>
 <div class="picker-controls"><label>Search IKEA items<input id="productSearch" type="search" placeholder="Name or article number"></label><label>Furniture type<select id="productType"><option value="">All types</option></select></label></div>
 <p id="productCount" class="picker-note" aria-live="polite"></p><div class="picker-results" id="products"></div></section>
@@ -133,13 +134,6 @@ function refresh(){
   el('units').value=state.unit;room.replaceChildren();
   for(const [k,label] of [['w','Width'],['d','Depth'],['h','Height']])field(room,label,r[k],v=>r[k]=v);
   el('roomSize').textContent=[r.w,r.d,r.h].map(display).join(' × ')+' '+state.unit;
-  el('count').textContent='('+state.items.length+')';
-  const list=el('items');list.replaceChildren();
-  for(const item of state.items){
-    const b=button(item.name,()=>{selected=item.id;refresh();el('editDetails').open=true;},'item'+(item===p?' active':''));
-    b.setAttribute('aria-pressed',String(item===p));
-    const dot=document.createElement('span');dot.className='dot';dot.style.background=item.color;b.append(dot);list.append(b);
-  }
   const ed=el('editor');ed.replaceChildren();
   if(p){
     const heading=document.createElement('h2');heading.textContent='Edit furniture';ed.append(heading);
@@ -160,13 +154,11 @@ function refresh(){
   renderProducts();redraw();
 }
 function redraw(){
-  const {issues,bad}=check(), box=el('issues');
-  box.replaceChildren();
-  for(const issue of issues.slice(0,8)){const p=document.createElement('p');p.className='issue';p.textContent=issue;box.append(p);}
-  if(issues.length>8){const p=document.createElement('p');p.className='issue';p.textContent='+'+(issues.length-8)+' more';box.append(p);}
+  const {issues,bad}=check();
   const fit=el('fit');fit.textContent=issues.length?issues.length+' fit '+(issues.length===1?'issue':'issues'):state.items.length?'Everything fits':'Empty room';
   fit.classList.toggle('warn',issues.length>0);
   draw(bad);
+  drawMap(bad);
 }
 function draw(bad){
   const W=canvas.clientWidth,H=canvas.clientHeight,dpr=devicePixelRatio||1;
@@ -297,19 +289,74 @@ function contains(poly,x,y){
     return ((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)?!inside:inside;
   },false);
 }
+const roomMap=el('roomMap'),mapPieces=el('mapPieces'),mapNodes=new Map();
+const sceneTooltip=el('sceneTooltip'),mapTooltip=el('mapTooltip');
+function drawMap(bad){
+  const {w,d}=state.room,scale=Math.min(220/w,136/d);
+  const left=(240-w*scale)/2,top=(156-d*scale)/2;
+  const floor=el('mapFloor');
+  for(const [key,value] of Object.entries({x:left,y:top,width:w*scale,height:d*scale}))floor.setAttribute(key,value);
+  const ids=new Set(state.items.map(p=>p.id));
+  for(const [id,shape] of mapNodes){
+    if(ids.has(id))continue;
+    shape.remove();mapNodes.delete(id);
+    mapTooltip.hidden=true;
+  }
+  for(const p of state.items){
+    let shape=mapNodes.get(p.id);
+    if(!shape){
+      shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      shape.dataset.id=p.id;shape.setAttribute('tabindex','0');shape.setAttribute('role','button');
+      mapNodes.set(p.id,shape);mapPieces.append(shape);
+    }
+    shape.setAttribute('points',footprint(p).map(([x,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
+    shape.setAttribute('fill',p.color);
+    shape.setAttribute('stroke',bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':'#5e5144');
+    shape.setAttribute('aria-label',p.name);
+    shape.setAttribute('aria-pressed',String(p.id===selected));
+  }
+}
+function showPieceName(tooltip,p,clientX,clientY){
+  if(!p){tooltip.hidden=true;return;}
+  tooltip.textContent=p.name;tooltip.hidden=false;
+  const box=tooltip.parentElement.getBoundingClientRect();
+  tooltip.style.left=Math.max(4,Math.min(clientX-box.left+10,box.width-tooltip.offsetWidth-4))+'px';
+  tooltip.style.top=Math.max(4,Math.min(clientY-box.top+12,box.height-tooltip.offsetHeight-4))+'px';
+}
+const mapItem=target=>state.items.find(p=>p.id===target.dataset?.id);
+roomMap.onpointermove=e=>showPieceName(mapTooltip,mapItem(e.target),e.clientX,e.clientY);
+roomMap.onpointerleave=roomMap.onfocusout=()=>{mapTooltip.hidden=true;};
+roomMap.onfocusin=e=>{
+  const box=e.target.getBoundingClientRect();
+  showPieceName(mapTooltip,mapItem(e.target),box.left+box.width/2,box.top+box.height/2);
+};
+function selectMapItem(target){
+  const p=mapItem(target);if(!p)return;
+  selected=p.id;refresh();el('editDetails').open=true;
+}
+roomMap.onclick=e=>selectMapItem(e.target);
+roomMap.onkeydown=e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  e.preventDefault();selectMapItem(e.target);
+};
+function sceneItem(x,y){
+  for(let i=hits.length-1;i>=0;i--)if(contains(hits[i].poly,x,y))return state.items.find(p=>p.id===hits[i].id);
+}
 let drag;
+canvas.onpointerleave=()=>{sceneTooltip.hidden=true;};
 canvas.onpointerdown=e=>{
   if(e.button!==0||drag||!projection)return;
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-  const hit=hits.slice().reverse().find(h=>contains(h.poly,x,y));
-  const p=state.items.find(item=>item.id===hit?.id);
+  const p=sceneItem(x,y);
+  sceneTooltip.hidden=true;
   drag={pointer:e.pointerId,p,x,y,start:projection(x,y),px:p?.x,pz:p?.z,angle};
   canvas.setPointerCapture(e.pointerId);
   if(p){selected=p.id;refresh();}
 };
 canvas.onpointermove=e=>{
-  if(!drag||drag.pointer!==e.pointerId)return;
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(!drag){showPieceName(sceneTooltip,sceneItem(x,y),e.clientX,e.clientY);return;}
+  if(drag.pointer!==e.pointerId)return;
   if(drag.p){const [u,v]=projection(x,y);drag.p.x=Math.max(-100000,Math.min(100000,drag.px+u-drag.start[0]));drag.p.z=Math.max(-100000,Math.min(100000,drag.pz+v-drag.start[1]));}
   else if(!topView)angle=drag.angle+(x-drag.x)/140;
   redraw();
@@ -363,7 +410,7 @@ el('productSearch').oninput=renderProducts;el('productType').onchange=renderProd
 for(const type of Object.keys(catalog).filter(t=>t!=='Custom piece'))el('catalog').append(button(type+'  +',()=>add(type)));
 el('custom').onclick=()=>add('Custom piece');
 el('units').onchange=e=>{state.unit=e.target.value;save();refresh();};
-function mode(top){topView=top;el('top').setAttribute('aria-pressed',String(top));el('perspective').setAttribute('aria-pressed',String(!top));redraw();}
+function mode(top){sceneTooltip.hidden=true;topView=top;el('top').setAttribute('aria-pressed',String(top));el('perspective').setAttribute('aria-pressed',String(!top));redraw();}
 el('top').onclick=()=>mode(true);el('perspective').onclick=()=>mode(false);
 el('left').onclick=()=>{angle-=Math.PI/8;mode(false);};el('right').onclick=()=>{angle+=Math.PI/8;mode(false);};
 el('minus').onclick=()=>{zoom=Math.max(.35,zoom/1.2);redraw();};el('plus').onclick=()=>{zoom=Math.min(4,zoom*1.2);redraw();};
