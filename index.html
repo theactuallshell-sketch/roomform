@@ -51,16 +51,25 @@ function piece(type,x,z,id=crypto.randomUUID()){
   const [w,d,h,color]=catalog[type];
   return {id,type,name:type,w,d,h,color,x,z,a:0};
 }
-const initial = {room:{w:480,d:380,h:250},unit:'cm',items:[
-  piece('Sofa',180,79,'sofa'),piece('Armchair',385,154,'chair'),
-  piece('Coffee table',195,200,'table'),piece('Bookcase',400,29,'shelf')
-]};
+const initial={room:{w:480,d:380,h:250},unit:'cm',items:[],layoutVersion:2};
+const starterIds=new Set(['sofa','chair','table','shelf']);
 let state=structuredClone(initial);
-try{const saved=localStorage.getItem('roomform-v1');if(saved)state=validate(JSON.parse(saved));}catch{}
+try{
+  const saved=localStorage.getItem('roomform-v1');
+  if(saved){
+    state=validate(JSON.parse(saved));
+    if(state.layoutVersion!==2){
+      state.items=state.items.filter(p=>!starterIds.has(p.id));
+      state.layoutVersion=2;
+      localStorage.setItem('roomform-v1',JSON.stringify(state));
+    }
+  }
+}catch{}
 let selected=state.items[0]?.id, angle=-.55, zoom=1, topView=false;
 const canvas=el('scene'), ctx=canvas.getContext('2d');
 let projection, hits=[];
 function save(){
+  state.layoutVersion=2;
   try{localStorage.setItem('roomform-v1',JSON.stringify(state));el('status').textContent='Saved in this browser';}
   catch{el('status').textContent='Browser storage is unavailable. Export your layout to keep a copy.';}
 }
