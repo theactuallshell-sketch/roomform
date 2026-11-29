@@ -9,6 +9,7 @@
 @media(max-width:1050px){.picker-results{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));max-height:400px}}
 .map-viewport{position:relative;background:#edebe2;border-radius:7px}.map-viewport svg{display:block;width:100%;height:auto;max-height:200px}.map-viewport polygon{cursor:pointer;stroke-width:1.5}.map-viewport polygon:focus-visible{outline:none;stroke:#222d20;stroke-width:3}.piece-tooltip{position:absolute;z-index:2;pointer-events:none;max-width:calc(100% - 8px);padding:4px 8px;color:#fff;background:#282b24;border-radius:5px;font-size:12px;overflow-wrap:anywhere}
 .touch-help{display:none}@media(pointer:coarse){.mouse-help{display:none}.touch-help{display:inline}}
+#mapAdditions{pointer-events:none}.addition-buttons{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}.addition-buttons select{width:100%}.addition-buttons button{white-space:nowrap}.addition-edit{border-top:1px solid #e5e3db;margin-top:12px;padding-top:10px;display:grid;gap:8px}.addition-warning{font-size:12px;color:#923d2d}.addition-edit .full{margin:0}
 </style>
 <body><header><strong>Room<span>form</span></strong><small>3D room planner</small></header>
 <main>
@@ -17,12 +18,16 @@
 <aside class="panel"><h2>Room dimensions</h2>
 <label>Units<select id="units"><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
 <div class="fields space" id="roomFields"></div>
+<div class="line"></div><section aria-labelledby="additionsTitle"><h2 id="additionsTitle">Additions</h2>
+<div class="addition-buttons"><button id="addDoor" type="button">+ Door</button><button id="addWindow" type="button">+ Window</button></div>
+<div class="addition-buttons space"><label>Ceiling light<select id="lightType"><option value="flush">Flush mount</option><option value="pendant">Pendant</option></select></label><button id="addLight" type="button">+ Add</button></div>
+<div id="additionEditor"></div></section>
 <div class="line"></div><h2>Generic furniture</h2><div id="catalog" class="catalog"></div>
 <button id="custom" class="primary full">+ Custom piece</button></aside>
 <section class="stage" aria-label="Room preview"><div class="toolbar"><strong id="roomSize"></strong><div class="tools"><button id="perspective" aria-pressed="true">3D</button><button id="top" aria-pressed="false">Top</button><button id="left" aria-label="Orbit left">↶</button><button id="right" aria-label="Orbit right">↷</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div class="viewport"><canvas id="scene" aria-label="Interactive 3D furniture layout"></canvas><div class="piece-tooltip" id="sceneTooltip" hidden></div></div>
 <div class="footer"><span><span class="mouse-help">Drag furniture to move · right-drag to orbit · scroll to zoom</span><span class="touch-help">Drag furniture to move · drag empty space to orbit in 3D</span></span><span id="fit" class="badge" aria-live="polite"></span></div></section>
-<aside class="panel inspector"><h2>Room map</h2><div class="map-viewport"><svg id="roomMap" viewBox="0 0 240 156" role="group" aria-label="Top-down room map"><rect id="mapFloor" fill="#e1cbb0" stroke="#a98969"></rect><g id="mapPieces"></g></svg><div class="piece-tooltip" id="mapTooltip" hidden></div></div>
+<aside class="panel inspector"><h2>Room map</h2><div class="map-viewport"><svg id="roomMap" viewBox="0 0 240 156" role="group" aria-label="Top-down room map"><rect id="mapFloor" fill="#e1cbb0" stroke="#a98969"></rect><g id="mapPieces"></g><g id="mapAdditions" aria-hidden="true"></g></svg><div class="piece-tooltip" id="mapTooltip" hidden></div></div>
 <div class="line"></div><section aria-labelledby="pickerTitle"><h2 class="picker-head" id="pickerTitle">Pick furniture</h2><p class="picker-note">IKEA U.S. measurements · original 3D previews</p>
 <div class="picker-controls"><label>Search IKEA items<input id="productSearch" type="search" placeholder="Name or article number"></label><label>Furniture type<select id="productType"><option value="">All types</option></select></label></div>
 <p id="productCount" class="picker-note" aria-live="polite"></p><div class="picker-results" id="products"></div></section>
@@ -52,7 +57,16 @@ function piece(type,x,z,id=crypto.randomUUID()){
   const [w,d,h,color]=catalog[type];
   return {id,type,name:type,w,d,h,color,x,z,a:0};
 }
-const initial={room:{w:480,d:380,h:250},unit:'cm',items:[],layoutVersion:2};
+const initial={room:{w:480,d:380,h:250},unit:'cm',items:[],additions:[],layoutVersion:2};
+const additionTypes={
+  door:{label:'Door',color:'#87512e'},
+  window:{label:'Window',color:'#196da0'},
+  flush:{label:'Flush-mount light',color:'#986a15'},
+  pendant:{label:'Pendant light',color:'#986a15'}
+};
+const wallLabels=['Back wall','Right wall','Front wall','Left wall'];
+let selectedAddition;
+const isOpening=a=>a.type==='door'||a.type==='window';
 const starterIds=new Set(['sofa','chair','table','shelf']);
 let state=structuredClone(initial);
 try{
@@ -86,6 +100,17 @@ function validate(data){
     if(!p || !Object.hasOwn(catalog,p.type) || typeof p.id!=='string' || ids.has(p.id) || typeof p.name!=='string' || p.name.length>70 ||
       !/^#[0-9a-f]{6}$/i.test(p.color) || !['w','d','h'].every(k=>num(p[k],1,10000)) || !['x','z','a'].every(k=>num(p[k],-100000,100000)))throw Error('Invalid furniture');
     ids.add(p.id);
+  }
+  if(data.additions===undefined)data.additions=[];
+  if(!Array.isArray(data.additions)||data.additions.length>100)throw Error('Invalid additions');
+  const additionIds=new Set();
+  for(const a of data.additions){
+    if(!a||typeof a.id!=='string'||additionIds.has(a.id)||!Object.hasOwn(additionTypes,a.type)||!num(a.w,1,10000))throw Error('Invalid addition');
+    const valid=isOpening(a)
+      ? Number.isInteger(a.wall)&&num(a.wall,0,3)&&num(a.offset,0,10000)&&num(a.h,1,10000)&&num(a.sill,0,10000)&&(a.type!=='door'||a.sill===0)
+      : num(a.x,0,10000)&&num(a.z,0,10000)&&num(a.drop,0,10000)&&(a.type!=='flush'||a.drop===0);
+    if(!valid)throw Error('Invalid addition dimensions');
+    additionIds.add(a.id);
   }
   return data;
 }
@@ -139,6 +164,74 @@ function add(type,product){
   state.items.push(p);selected=p.id;save();refresh();
   if(!product)el('editDetails').open=true;
 }
+function wallLength(wall){return wall%2?state.room.d:state.room.w;}
+function wallPoint(wall,distance,y){
+  const {w,d}=state.room;
+  if(wall===0)return [distance,y,0];
+  if(wall===1)return [w,y,distance];
+  if(wall===2)return [distance,y,d];
+  return [0,y,distance];
+}
+function additionFits(a){
+  const {w,d,h}=state.room;
+  const radius=a.w/2;
+  return isOpening(a)
+    ? a.offset+a.w<=wallLength(a.wall)+1e-6&&a.sill+a.h<=h+1e-6
+    : a.x-radius>=-1e-6&&a.x+radius<=w+1e-6&&a.z-radius>=-1e-6&&a.z+radius<=d+1e-6&&a.drop<=h+1e-6;
+}
+function addRoomFeature(type){
+  if(state.additions.length>=100){el('status').textContent='This layout supports up to 100 additions.';return;}
+  const r=state.room,id=crypto.randomUUID();
+  let a;
+  if(type==='door'||type==='window'){
+    const door=type==='door',w=Math.min(door?90:120,r.w),h=Math.min(door?205:100,r.h);
+    const offset=(r.w-w)*(door ? .18 : .62);
+    a={id,type,wall:0,w,h,offset,sill:door?0:Math.min(95,r.h-h)};
+  }else{
+    a={id,type,w:Math.min(type==='pendant'?30:40,r.w,r.d),x:r.w/2,z:r.d/2,drop:type==='pendant'?Math.min(35,r.h):0};
+  }
+  state.additions.push(a);selectedAddition=id;save();refresh();
+}
+function additionSelect(parent,label,entries,value,change){
+  const wrap=document.createElement('label'),select=document.createElement('select');
+  for(const [key,text] of entries){
+    const option=document.createElement('option');
+    option.value=String(key);option.textContent=text;select.append(option);
+  }
+  select.value=String(value);select.onchange=()=>change(select.value);
+  wrap.append(label,select);parent.append(wrap);
+}
+function renderAdditions(){
+  const editor=el('additionEditor');editor.replaceChildren();
+  if(!state.additions.length){selectedAddition=undefined;return;}
+  const a=state.additions.find(p=>p.id===selectedAddition)??state.additions[0];selectedAddition=a.id;
+  const panel=document.createElement('div');panel.className='addition-edit';editor.append(panel);
+  additionSelect(panel,'Edit addition',state.additions.map((p,i)=>[p.id,additionTypes[p.type].label+' '+(i+1)]),a.id,id=>{
+    selectedAddition=id;renderAdditions();redraw();editor.querySelector('select')?.focus();
+  });
+  if(isOpening(a)){
+    additionSelect(panel,'Wall',wallLabels.map((label,i)=>[i,label]),a.wall,value=>{
+      a.wall=Number(value);a.offset=Math.min(a.offset,Math.max(0,wallLength(a.wall)-a.w));save();refresh();
+    });
+    const dims=document.createElement('div');dims.className='fields pair';panel.append(dims);
+    field(dims,'Width',a.w,v=>a.w=v);field(dims,'Height',a.h,v=>a.h=v);
+    field(panel,a.wall%2?'Offset from back corner':'Offset from left corner',a.offset,v=>a.offset=v,true,0);
+    if(a.type==='window')field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
+  }else{
+    const pos=document.createElement('div');pos.className='fields pair';panel.append(pos);
+    field(pos,'Center X',a.x,v=>a.x=v,true,0);field(pos,'Center depth',a.z,v=>a.z=v,true,0);
+    field(panel,'Diameter',a.w,v=>a.w=v);
+    if(a.type==='pendant')field(panel,'Drop from ceiling',a.drop,v=>a.drop=v,true,0);
+  }
+  if(!additionFits(a)){
+    const warning=document.createElement('p');warning.className='addition-warning';
+    warning.textContent=isOpening(a)?'This opening extends beyond the wall.':'This light extends outside the room.';
+    panel.append(warning);
+  }
+  panel.append(button('Remove addition',()=>{
+    state.additions=state.additions.filter(p=>p!==a);save();refresh();
+  },'full remove'));
+}
 function refresh(){
   const r=state.room, p=current(), room=el('roomFields');
   el('units').value=state.unit;room.replaceChildren();
@@ -161,7 +254,7 @@ function refresh(){
     ed.append(button('Rotate 90°',()=>{p.a=(p.a+90)%360;save();refresh();},'full'),
       button('Remove piece',()=>{state.items=state.items.filter(i=>i!==p);selected=state.items[0]?.id;save();refresh();},'full remove'));
   }else{ed.textContent='Add or select a piece to edit it.';}
-  renderProducts();redraw();
+  renderAdditions();renderProducts();redraw();
 }
 function redraw(){
   const {issues,bad}=check();
@@ -176,8 +269,8 @@ function draw(bad){
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const r=state.room, c=topView?1:Math.cos(angle),s=topView?0:Math.sin(angle),tilt=topView?1:.57, rise=topView?0:.82;
-  const scale=zoom*Math.min((W-35)/(Math.abs(c)*r.w+Math.abs(s)*r.d), (H-35)/((Math.abs(s)*r.w+Math.abs(c)*r.d)*tilt+(!topView?Math.min(r.h,85)*rise:0)));
-  const ox=W/2,oy=H/2+(topView?0:16);
+  const scale=zoom*Math.min((W-35)/(Math.abs(c)*r.w+Math.abs(s)*r.d), (H-35)/((Math.abs(s)*r.w+Math.abs(c)*r.d)*tilt+r.h*rise));
+  const ox=W/2,oy=H/2+scale*r.h*rise/2;
   const view=([x,y,z])=>[ox+scale*(c*(x-r.w/2)-s*(z-r.d/2)),oy+scale*(tilt*(s*(x-r.w/2)+c*(z-r.d/2))-rise*y)];
   projection=(x,y)=>{
     const u=(x-ox)/scale,v=(y-oy)/scale/tilt;
@@ -198,7 +291,7 @@ function draw(bad){
   ctx.stroke();
   const backWalls=[c>=0?0:2,s>=0?3:1];
   function wallPanel(i,dashed){
-    const a=corners[i],b=corners[(i+1)%4],wall=Math.min(r.h,85);
+    const a=corners[i],b=corners[(i+1)%4],wall=r.h;
     const panel=[a,b,[b[0],wall,b[2]],[a[0],wall,a[2]]].map(view);
     if(!dashed){
       polygon(panel,i%2?'#c7cbb8':'#f5f0e1','#b7b8a8');
@@ -206,10 +299,33 @@ function draw(bad){
     }
     ctx.save();
     ctx.setLineDash([7,5]);
-    polygon(panel,null,'#767b69');
+    ctx.beginPath();
+    line([a[0],wall,a[2]],a);line(a,b);line(b,[b[0],wall,b[2]]);
+    ctx.strokeStyle='#767b69';ctx.lineWidth=1;ctx.stroke();
     ctx.restore();
   }
-  if(!topView)for(const i of backWalls)wallPanel(i,false);
+  function opening(a){
+    if(!additionFits(a))return;
+    const start=a.offset,end=start+a.w,y=a.sill,upper=y+a.h,color=additionTypes[a.type].color;
+    const pts=[wallPoint(a.wall,start,y),wallPoint(a.wall,end,y),wallPoint(a.wall,end,upper),wallPoint(a.wall,start,upper)];
+    ctx.beginPath();
+    if(topView)line(pts[0],pts[1]);
+    else{
+      pts.forEach((p,i)=>i?ctx.lineTo(...view(p)):ctx.moveTo(...view(p)));ctx.closePath();
+      if(a.type==='window'){
+        const middle=start+a.w/2;
+        line(wallPoint(a.wall,middle,y),wallPoint(a.wall,middle,upper));
+        line(wallPoint(a.wall,start,y+a.h/2),wallPoint(a.wall,end,y+a.h/2));
+      }else{
+        line(wallPoint(a.wall,end-a.w*.23,y+a.h*.48),wallPoint(a.wall,end-a.w*.11,y+a.h*.48));
+      }
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=a.id===selectedAddition?3:2;ctx.stroke();
+  }
+  if(!topView){
+    for(const i of backWalls)wallPanel(i,false);
+    for(const a of state.additions)if(isOpening(a)&&backWalls.includes(a.wall))opening(a);
+  }
   hits=[];
   const depth=([x,y,z])=>rise*(s*x+c*z)+tilt*y;
   const ordered=state.items.slice().sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]));
@@ -221,7 +337,30 @@ function draw(bad){
     if(topView)continue;
     furnitureFaces(p,view,depth).forEach(f=>{polygon(f.poly,f.fill,f.fill);hits.push({id:p.id,poly:f.poly});});
   }
-  if(!topView)for(const i of [0,1,2,3])if(!backWalls.includes(i))wallPanel(i,true);
+  if(!topView){
+    for(const i of [0,1,2,3])if(!backWalls.includes(i))wallPanel(i,true);
+    ctx.save();
+    ctx.beginPath();
+    const ceiling=corners.map(([x,,z])=>[x,r.h,z]);
+    for(let i=0;i<ceiling.length;i++)line(ceiling[i],ceiling[(i+1)%ceiling.length]);
+    ctx.strokeStyle='#5c6456';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.setLineDash([1,5]);ctx.stroke();
+    ctx.restore();
+  }
+  for(const a of state.additions){
+    if(isOpening(a)){
+      if(topView||!backWalls.includes(a.wall))opening(a);
+      continue;
+    }
+    if(!additionFits(a))continue;
+    const y=r.h-a.drop,color=additionTypes[a.type].color,[x,z]=view([a.x,y,a.z]);
+    if(!topView&&a.drop){
+      ctx.beginPath();line([a.x,r.h,a.z],[a.x,y,a.z]);ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
+    }
+    const radius=Math.max(3,a.w*scale/2);
+    ctx.beginPath();ctx.ellipse(x,z,radius,topView?radius:Math.max(2,radius*tilt),0,0,Math.PI*2);
+    ctx.fillStyle='#ffe7a3';ctx.fill();
+    ctx.strokeStyle=color;ctx.lineWidth=a.id===selectedAddition?2.5:1.5;ctx.stroke();
+  }
 }
 const furnitureMeshes=new Map();
 function furnitureMesh(p){
@@ -324,6 +463,22 @@ function drawMap(bad){
     shape.setAttribute('stroke',bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':'#5e5144');
     shape.setAttribute('aria-label',p.name);
     shape.setAttribute('aria-pressed',String(p.id===selected));
+  }
+  const features=el('mapAdditions');features.replaceChildren();
+  for(const a of state.additions){
+    if(!additionFits(a))continue;
+    const opening=isOpening(a);
+    const glyph=document.createElementNS('http://www.w3.org/2000/svg',opening?'line':'circle');
+    glyph.setAttribute('stroke',additionTypes[a.type].color);
+    glyph.setAttribute('stroke-width',opening?3:1.5);
+    if(opening){
+      const [x1,,z1]=wallPoint(a.wall,a.offset,0),[x2,,z2]=wallPoint(a.wall,a.offset+a.w,0);
+      for(const [key,value] of Object.entries({x1:left+x1*scale,y1:top+z1*scale,x2:left+x2*scale,y2:top+z2*scale}))glyph.setAttribute(key,value);
+    }else{
+      glyph.setAttribute('cx',left+a.x*scale);glyph.setAttribute('cy',top+a.z*scale);
+      glyph.setAttribute('r',Math.max(2,a.w*scale/2));glyph.setAttribute('fill','#ffe7a3');
+    }
+    features.append(glyph);
   }
 }
 function showPieceName(tooltip,p,clientX,clientY){
@@ -434,6 +589,9 @@ for(const type of new Set(ikeaProducts.map(p=>p.type))){
 el('productSearch').oninput=renderProducts;el('productType').onchange=renderProducts;
 for(const type of Object.keys(catalog).filter(t=>t!=='Custom piece'))el('catalog').append(button(type+'  +',()=>add(type)));
 el('custom').onclick=()=>add('Custom piece');
+el('addDoor').onclick=()=>addRoomFeature('door');
+el('addWindow').onclick=()=>addRoomFeature('window');
+el('addLight').onclick=()=>addRoomFeature(el('lightType').value);
 el('units').onchange=e=>{state.unit=e.target.value;save();refresh();};
 function mode(top){sceneTooltip.hidden=true;topView=top;el('top').setAttribute('aria-pressed',String(top));el('perspective').setAttribute('aria-pressed',String(!top));redraw();}
 el('top').onclick=()=>mode(true);el('perspective').onclick=()=>mode(false);
