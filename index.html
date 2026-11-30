@@ -60,7 +60,7 @@ function piece(type,x,z,id=crypto.randomUUID()){
 const initial={room:{w:480,d:380,h:250},unit:'cm',items:[],additions:[],layoutVersion:2};
 const additionTypes={
   door:{label:'Door',color:'#87512e'},
-  window:{label:'Window',color:'#196da0'},
+  window:{label:'Window',color:'#86b6cf'},
   flush:{label:'Flush-mount light',color:'#986a15'},
   pendant:{label:'Pendant light',color:'#986a15'}
 };
@@ -308,19 +308,34 @@ function draw(bad){
     if(!additionFits(a))return;
     const start=a.offset,end=start+a.w,y=a.sill,upper=y+a.h,color=additionTypes[a.type].color;
     const pts=[wallPoint(a.wall,start,y),wallPoint(a.wall,end,y),wallPoint(a.wall,end,upper),wallPoint(a.wall,start,upper)];
-    ctx.beginPath();
-    if(topView)line(pts[0],pts[1]);
-    else{
-      pts.forEach((p,i)=>i?ctx.lineTo(...view(p)):ctx.moveTo(...view(p)));ctx.closePath();
-      if(a.type==='window'){
-        const middle=start+a.w/2;
-        line(wallPoint(a.wall,middle,y),wallPoint(a.wall,middle,upper));
-        line(wallPoint(a.wall,start,y+a.h/2),wallPoint(a.wall,end,y+a.h/2));
-      }else{
-        line(wallPoint(a.wall,end-a.w*.23,y+a.h*.48),wallPoint(a.wall,end-a.w*.11,y+a.h*.48));
-      }
+    const width=a.id===selectedAddition?3:2;
+    if(topView){
+      ctx.beginPath();line(pts[0],pts[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+      return;
     }
-    ctx.strokeStyle=color;ctx.lineWidth=a.id===selectedAddition?3:2;ctx.stroke();
+    const panel=pts.map(view),window=a.type==='window';
+    polygon(panel,window?'#e4f4fb':'#e8cda7');
+    if(!window){
+      ctx.save();ctx.clip();
+      const point=(u,v)=>view(wallPoint(a.wall,start+a.w*u,y+a.h*v));
+      for(let i=1;i<18;i++){
+        const u=i/18,bend=Math.sin(i*2.4)*.028;
+        ctx.beginPath();ctx.moveTo(...point(u,0));
+        ctx.bezierCurveTo(...point(u+bend,.28),...point(u-bend,.68),...point(u+bend*.35,1));
+        ctx.strokeStyle=i%3===0?'#a8733f55':'#b17a4138';ctx.lineWidth=i%3===0?1:.65;ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.beginPath();
+    panel.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    if(window){
+      const middle=start+a.w/2;
+      line(wallPoint(a.wall,middle,y),wallPoint(a.wall,middle,upper));
+      line(wallPoint(a.wall,start,y+a.h/2),wallPoint(a.wall,end,y+a.h/2));
+    }else{
+      line(wallPoint(a.wall,end-a.w*.23,y+a.h*.48),wallPoint(a.wall,end-a.w*.11,y+a.h*.48));
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
   }
   if(!topView){
     for(const i of backWalls)wallPanel(i,false);
