@@ -848,6 +848,11 @@ document.addEventListener('keydown',event=>{
   }
   const id=selectedKind==='items'?selected:selectedAddition;
   const object=selectedKind&&state[selectedKind].find(entry=>entry.id===id);
+  if(key==='r'&&object&&selectedKind==='items'&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey){
+    event.preventDefault();
+    object.a=((object.a-90)%360+360)%360;
+    save();refresh();return;
+  }
   if(modifier&&key==='c'&&object&&!window.getSelection()?.toString()){
     event.preventDefault();
     objectClipboard={kind:selectedKind,object:structuredClone(object)};
