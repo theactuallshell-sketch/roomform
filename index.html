@@ -345,8 +345,11 @@ function draw(bad){
     }
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
   }
+  const openingMotion=drag?.preview?drag:settlingOpening;
   const openings=state.additions.filter(isOpening).flatMap(a=>
-    !topView&&drag?.addition===a&&drag.preview?wrappedOpening(a,drag.preview.position,drag.preview.sill):[a]);
+    !topView&&openingMotion?.addition===a&&openingMotion.preview
+      ? wrappedOpening(a,openingMotion.preview.position,openingMotion.preview.sill)
+      : [a]);
   if(!topView){
     for(const i of backWalls)wallPanel(i,false);
     for(const a of openings)if(backWalls.includes(a.wall))opening(a);
@@ -573,18 +576,22 @@ function wrappedOpening(a,position,sill){
   }
   return visible;
 }
-let openingFrame=0;
+let openingFrame=0,settlingOpening;
 function animateOpening(active){
   if(openingFrame)return;
-  openingFrame=requestAnimationFrame(()=>{
+  openingFrame=requestAnimationFrame(now=>{
     openingFrame=0;
-    if(drag!==active||!active.preview)return;
+    if((drag!==active&&settlingOpening!==active)||!active.preview)return;
     const p=active.preview;
-    const step=Math.max(1,active.addition.w*.3);
-    p.position+=clamp((p.target-p.position)*.46,-step,step);
-    p.sill+=(active.addition.sill-p.sill)*.46;
+    const elapsed=p.lastFrame===undefined?16.7:clamp(now-p.lastFrame,1,32);
+    p.lastFrame=now;
+    const blend=1-Math.exp(-elapsed/48);
+    const step=Math.max(1,active.addition.w*.25*elapsed/16.7);
+    p.position+=clamp((p.target-p.position)*blend,-step,step);
+    p.sill+=(active.addition.sill-p.sill)*blend;
     if(Math.abs(p.target-p.position)<.15&&Math.abs(active.addition.sill-p.sill)<.15){
       active.preview=null;
+      if(settlingOpening===active)settlingOpening=undefined;
     }else animateOpening(active);
     redraw();
   });
@@ -631,12 +638,11 @@ function moveOpeningIn3D(drag,x,y,release=false){
       [0,wallLength(wall)].some(end=>wallPoint(wall,end,0).every((v,i)=>v===corner[i])));
     if(shared!==undefined&&wallLength(shared)>=a.w){
       const candidate=placement(shared);
-      if(Math.abs(candidate.axes.dx)>=Math.abs(candidate.axes.rise)*.08&&candidate.score+4<next.score)next=candidate;
+      if(Math.abs(candidate.axes.dx)>=Math.abs(candidate.axes.rise)*.08&&candidate.score+1.5<next.score)next=candidate;
     }
   }
-  a.wall=next.wall;a.offset=snapToWallEnd(next.offset,next.max);a.sill=next.sill;
-  if(release)return;
-  if(previousWall===a.wall&&!drag.preview)return;
+  a.wall=next.wall;a.offset=next.offset;a.sill=next.sill;
+  if(previousWall===a.wall&&!drag.preview&&!release)return;
   const p=drag.preview??={position:previousCenter,sill:previousSill};
   const perimeter=perimeterStarts()[4],target=openingCenter(a);
   p.target=target+Math.round((p.position-target)/perimeter)*perimeter;
@@ -664,7 +670,11 @@ canvas.onpointerdown=e=>{
   if(drag||!projection||(e.button!==0&&e.button!==2))return;
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
   const hit=e.button===0?sceneHit(x,y):undefined;
-  const p=state.items.find(item=>item.id===hit?.id),addition=hit?.addition;
+  const p=state.items.find(item=>item.id===hit?.id);
+  const addition=hit?.addition&&state.additions.find(item=>item.id===hit.addition.id);
+  if(addition&&settlingOpening){
+    cancelAnimationFrame(openingFrame);openingFrame=0;settlingOpening=undefined;
+  }
   const orbit=!topView&&(e.button===2||(e.pointerType==='touch'&&!hit));
   if(!p&&!addition&&!orbit)return;
   sceneTooltip.hidden=true;
@@ -703,8 +713,11 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(e.type==='pointerup'&&drag.moved&&drag.grab){
     const box=canvas.getBoundingClientRect();
     moveOpeningIn3D(drag,e.clientX-box.left,e.clientY-box.top,true);
+    settlingOpening=drag.preview?drag:undefined;
   }
-  if(openingFrame){cancelAnimationFrame(openingFrame);openingFrame=0;}
+  if(drag.preview&&settlingOpening!==drag&&openingFrame){
+    cancelAnimationFrame(openingFrame);openingFrame=0;
+  }
   if(drag.p||drag.moved)save();
   drag=null;refresh();
 };
