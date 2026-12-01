@@ -50,10 +50,17 @@
 
 .browse-row .primary,#addLight{background:var(--brand-green);border-color:var(--brand-green);color:#fff}
 .browse-row .primary:hover,#addLight:hover{background:#4d6246;border-color:#4d6246}
-.browse-filters input[type=checkbox]{appearance:none;display:inline-grid;place-items:center;width:16px;height:16px;min-width:16px;margin:0;padding:0;border:1px solid #b7baae;border-radius:4px;cursor:pointer;flex:none}
+.browse-filters input[type=checkbox]{appearance:none;display:inline-grid;place-items:center;width:14px;height:14px;min-width:14px;margin:0;padding:0;border:1px solid #b7baae;border-radius:3px;cursor:pointer;flex:none}
 .browse-filters input[type=checkbox]:checked{background:var(--brand-green);border-color:var(--brand-green)}
 .browse-filters input[type=checkbox]:checked::after{content:"";width:4px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 @media(forced-colors:active){.browse-filters input[type=checkbox]{appearance:auto}.browse-filters input[type=checkbox]::after{display:none}}
-.bed-size-filter{margin:0 0 13px;padding:0;border:0}
-.bed-size-filter legend{padding:0;margin-bottom:8px;font-weight:600;font-size:13px}
-.bed-size-filter label{display:flex;align-items:center;gap:8px;margin:0 0 7px;cursor:pointer}
+
+
+
+
+.browse-filters{border:0}
+.browse-filters .line{display:none}
+.catalog-option-filter{margin:12px 0 8px;padding:0;border:0;min-inline-size:0}
+.catalog-option-filter legend{padding:0;margin-bottom:4px;font-weight:600;font-size:13px}
+.catalog-option-filter label{display:flex;align-items:center;gap:6px;margin:0;padding:2px 0;line-height:16px;cursor:pointer}
+.fit-filter{gap:6px}
