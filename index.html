@@ -26,7 +26,7 @@
 </aside>
 <section class="stage" aria-label="Room preview"><div class="toolbar"><strong id="roomSize"></strong><div class="tools"><button id="perspective" aria-pressed="true">3D</button><button id="top" aria-pressed="false">Top</button><button id="left" aria-label="Orbit left">↶</button><button id="right" aria-label="Orbit right">↷</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></div></div>
 <div class="viewport"><canvas id="scene" aria-label="Interactive 3D furniture layout"></canvas><div class="piece-tooltip" id="sceneTooltip" hidden><strong></strong><small></small></div></div>
-<div class="footer"><span><span class="mouse-help">Drag furniture to move · right-drag to orbit · scroll to zoom</span><span class="touch-help">Drag furniture to move · drag empty space to orbit in 3D</span></span><span id="fit" class="badge" aria-live="polite"></span></div></section>
+<div class="footer"><span><span class="mouse-help">Drag items to move · right-drag to orbit · scroll to zoom</span><span class="touch-help">Drag items to move · drag empty space to orbit in 3D</span></span><span id="fit" class="badge" aria-live="polite"></span></div></section>
 <aside class="panel inspector"><h2>Room map</h2><div class="map-viewport"><svg id="roomMap" viewBox="0 0 240 156" role="group" aria-label="Top-down room map"><rect id="mapFloor" fill="#e1cbb0" stroke="#a98969"></rect><g id="mapPieces"></g><g id="mapAdditions" aria-hidden="true"></g></svg><div class="piece-tooltip" id="mapTooltip" hidden><strong></strong><small></small></div></div>
 <div class="line"></div><section aria-labelledby="pickerTitle"><h2 class="picker-head" id="pickerTitle">Pick furniture</h2><p class="picker-note">IKEA U.S. measurements · original 3D previews</p>
 <div class="picker-controls"><label>Search IKEA items<input id="productSearch" type="search" placeholder="Name or article number"></label><label>Furniture type<select id="productType"><option value="">All types</option></select></label></div>
@@ -107,7 +107,7 @@ function validate(data){
   for(const a of data.additions){
     if(!a||typeof a.id!=='string'||additionIds.has(a.id)||!Object.hasOwn(additionTypes,a.type)||!num(a.w,1,10000))throw Error('Invalid addition');
     const valid=isOpening(a)
-      ? Number.isInteger(a.wall)&&num(a.wall,0,3)&&num(a.offset,0,10000)&&num(a.h,1,10000)&&num(a.sill,0,10000)&&(a.type!=='door'||a.sill===0)
+      ? Number.isInteger(a.wall)&&num(a.wall,0,3)&&num(a.offset,0,10000)&&num(a.h,1,10000)&&num(a.sill,0,10000)
       : num(a.x,0,10000)&&num(a.z,0,10000)&&num(a.drop,0,10000)&&(a.type!=='flush'||a.drop===0);
     if(!valid)throw Error('Invalid addition dimensions');
     additionIds.add(a.id);
@@ -216,13 +216,16 @@ function renderAdditions(){
     const dims=document.createElement('div');dims.className='fields pair';panel.append(dims);
     field(dims,'Width',a.w,v=>a.w=v);field(dims,'Height',a.h,v=>a.h=v);
     field(panel,a.wall%2?'Offset from back corner':'Offset from left corner',a.offset,v=>a.offset=v,true,0);
-    if(a.type==='window')field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
+    field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
   }else{
     const pos=document.createElement('div');pos.className='fields pair';panel.append(pos);
     field(pos,'Center X',a.x,v=>a.x=v,true,0);field(pos,'Center depth',a.z,v=>a.z=v,true,0);
     field(panel,'Diameter',a.w,v=>a.w=v);
     if(a.type==='pendant')field(panel,'Drop from ceiling',a.drop,v=>a.drop=v,true,0);
   }
+  const hint=document.createElement('p');hint.className='picker-note';
+  hint.textContent=isOpening(a)?'Drag along the wall in 3D. Use Top to switch walls.':'Drag the light across the ceiling.';
+  panel.append(hint);
   if(!additionFits(a)){
     const warning=document.createElement('p');warning.className='addition-warning';
     warning.textContent=isOpening(a)?'This opening extends beyond the wall.':'This light extends outside the room.';
@@ -304,6 +307,7 @@ function draw(bad){
     ctx.strokeStyle='#767b69';ctx.lineWidth=1;ctx.stroke();
     ctx.restore();
   }
+  hits=[];
   function opening(a){
     if(!additionFits(a))return;
     const start=a.offset,end=start+a.w,y=a.sill,upper=y+a.h,color=additionTypes[a.type].color;
@@ -311,9 +315,13 @@ function draw(bad){
     const width=a.id===selectedAddition?3:2;
     if(topView){
       ctx.beginPath();line(pts[0],pts[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+      const [[x1,y1],[x2,y2]]=pts.slice(0,2).map(view);
+      hits.push({addition:a,poly:[[x1-5,y1-5],[x2+5,y1-5],[x2+5,y2+5],[x1-5,y2+5]]});
       return;
     }
     const panel=pts.map(view),window=a.type==='window';
+    const origin=view(wallPoint(a.wall,0,0)),along=view(wallPoint(a.wall,1,0)),up=view(wallPoint(a.wall,0,1));
+    hits.push({addition:a,poly:panel,wallAxes:{dx:along[0]-origin[0],dy:along[1]-origin[1],rise:up[1]-origin[1]}});
     polygon(panel,window?'#e4f4fb':'#e8cda7');
     if(!window){
       ctx.save();ctx.clip();
@@ -341,7 +349,6 @@ function draw(bad){
     for(const i of backWalls)wallPanel(i,false);
     for(const a of state.additions)if(isOpening(a)&&backWalls.includes(a.wall))opening(a);
   }
-  hits=[];
   const depth=([x,y,z])=>rise*(s*x+c*z)+tilt*y;
   const ordered=state.items.slice().sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]));
   for(const p of ordered){
@@ -372,7 +379,9 @@ function draw(bad){
       ctx.beginPath();line([a.x,r.h,a.z],[a.x,y,a.z]);ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
     }
     const radius=Math.max(3,a.w*scale/2);
-    ctx.beginPath();ctx.ellipse(x,z,radius,topView?radius:Math.max(2,radius*tilt),0,0,Math.PI*2);
+    const radiusY=topView?radius:Math.max(2,radius*tilt);
+    ctx.beginPath();ctx.ellipse(x,z,radius,radiusY,0,0,Math.PI*2);
+    hits.push({addition:a,poly:[[x-radius-3,z-radiusY-3],[x+radius+3,z-radiusY-3],[x+radius+3,z+radiusY+3],[x-radius-3,z+radiusY+3]]});
     ctx.fillStyle='#ffe7a3';ctx.fill();
     ctx.strokeStyle=color;ctx.lineWidth=a.id===selectedAddition?2.5:1.5;ctx.stroke();
   }
@@ -524,33 +533,69 @@ roomMap.onkeydown=e=>{
   if(e.key!=='Enter'&&e.key!==' ')return;
   e.preventDefault();selectMapItem(e.target);
 };
-function sceneItem(x,y){
-  for(let i=hits.length-1;i>=0;i--)if(contains(hits[i].poly,x,y))return state.items.find(p=>p.id===hits[i].id);
+function sceneHit(x,y){
+  for(let i=hits.length-1;i>=0;i--)if(contains(hits[i].poly,x,y))return hits[i];
+}
+function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
+function moveAddition(drag,x,y){
+  const {addition:a,original,wallAxes,start}=drag,{w,d,h}=state.room;
+  if(wallAxes){
+    const {dx,dy,rise}=wallAxes;
+    const along=Math.abs(dx)<Math.abs(rise)*.08?0:(x-drag.x)/dx;
+    a.offset=clamp(original.offset+along,0,wallLength(a.wall)-a.w);
+    a.sill=clamp(original.sill+(y-drag.y-dy*along)/rise,0,h-a.h);
+    return;
+  }
+  const [worldX,worldZ]=projection(x,y);
+  if(isOpening(a)){
+    const walls=[Math.abs(worldZ),Math.abs(w-worldX),Math.abs(d-worldZ),Math.abs(worldX)];
+    const wall=walls.reduce((best,distance,i)=>wallLength(i)>=a.w&&distance<walls[best]?i:best,a.wall);
+    const axis=wall%2?1:0,world=[worldX,worldZ][axis];
+    const offset=wall===original.wall?original.offset+world-start[axis]:world-a.w/2;
+    a.wall=wall;a.offset=clamp(offset,0,wallLength(wall)-a.w);
+  }else{
+    const radius=a.w/2;
+    a.x=clamp(original.x+worldX-start[0],radius,w-radius);
+    a.z=clamp(original.z+worldZ-start[1],radius,d-radius);
+  }
 }
 let drag;
 canvas.onpointerleave=()=>{sceneTooltip.hidden=true;};
 canvas.onpointerdown=e=>{
   if(drag||!projection||(e.button!==0&&e.button!==2))return;
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-  const p=e.button===0?sceneItem(x,y):undefined;
-  const orbit=!topView&&(e.button===2||(e.pointerType==='touch'&&!p));
-  if(!p&&!orbit)return;
+  const hit=e.button===0?sceneHit(x,y):undefined;
+  const p=state.items.find(item=>item.id===hit?.id),addition=hit?.addition;
+  const orbit=!topView&&(e.button===2||(e.pointerType==='touch'&&!hit));
+  if(!p&&!addition&&!orbit)return;
   sceneTooltip.hidden=true;
-  drag={pointer:e.pointerId,p,x,start:projection(x,y),px:p?.x,pz:p?.z,angle};
+  drag={pointer:e.pointerId,p,addition,wallAxes:hit?.wallAxes,x,y,start:projection(x,y),px:p?.x,pz:p?.z,angle};
+  if(addition)drag.original={...addition};
   canvas.setPointerCapture(e.pointerId);
   if(p){selected=p.id;refresh();}
+  if(addition){selectedAddition=addition.id;renderAdditions();redraw();}
 };
 canvas.onpointermove=e=>{
   const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
-  if(!drag){showPieceName(sceneTooltip,sceneItem(x,y),e.clientX,e.clientY);return;}
+  if(!drag){
+    const hit=sceneHit(x,y),addition=hit?.addition;
+    const p=addition?{name:additionTypes[addition.type].label,type:isOpening(addition)?wallLabels[addition.wall]:'Ceiling'}:state.items.find(item=>item.id===hit?.id);
+    showPieceName(sceneTooltip,p,e.clientX,e.clientY);return;
+  }
   if(drag.pointer!==e.pointerId)return;
-  if(drag.p){const [u,v]=projection(x,y);drag.p.x=Math.max(-100000,Math.min(100000,drag.px+u-drag.start[0]));drag.p.z=Math.max(-100000,Math.min(100000,drag.pz+v-drag.start[1]));}
-  else angle=drag.angle+(x-drag.x)/140;
+  if(drag.addition){
+    if(!drag.moved&&Math.hypot(x-drag.x,y-drag.y)<3)return;
+    drag.moved=true;moveAddition(drag,x,y);
+  }else if(drag.p){
+    const [u,v]=projection(x,y);
+    drag.p.x=clamp(drag.px+u-drag.start[0],-100000,100000);
+    drag.p.z=clamp(drag.pz+v-drag.start[1],-100000,100000);
+  }else angle=drag.angle+(x-drag.x)/140;
   redraw();
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(drag?.pointer!==e.pointerId)return;
-  if(drag.p)save();
+  if(drag.p||drag.moved)save();
   drag=null;refresh();
 };
 canvas.oncontextmenu=e=>e.preventDefault();
