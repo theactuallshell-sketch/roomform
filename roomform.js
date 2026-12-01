@@ -19,7 +19,7 @@ const ikeaProducts = [
   {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
   {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
   {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
-  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', slug:'malm-bed-frame-white-90249483', type:'Bed', inches:[66.125,83.125,39.375], color:'#dcd6c9'},
+  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', inches:[66.125,83.125,39.375], color:'#dcd6c9'},
   {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
   {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
   {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
@@ -797,9 +797,31 @@ function catalogRow(product){
   action.setAttribute('aria-label','Add '+product.name+' to room');row.append(action);
   return row;
 }
+function setupBedSizeFilter(render){
+  const options=['All','Queen','Single','Twin','King','Alaskan King','California King'];
+  const group=document.createElement('fieldset'),legend=document.createElement('legend');
+  group.className='bed-size-filter';legend.textContent='Bed size';group.append(legend);
+  const checks=options.map((size,index)=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    input.type='checkbox';input.value=size;input.checked=index===0;
+    label.append(input,size);group.append(label);return input;
+  });
+  const [all,...sizes]=checks;
+  for(const input of checks)input.addEventListener('change',()=>{
+    if(input===all)for(const size of sizes)size.checked=false;
+    all.checked=!sizes.some(size=>size.checked);
+    render();
+  });
+  el('sizeFilters').before(group);
+  return {
+    matches:product=>all.checked||sizes.some(size=>size.checked&&size.value===product.bedSize),
+    reset(){for(const size of sizes)size.checked=false;all.checked=true;}
+  };
+}
 function setupCatalog(){
   el('catalogTitle').textContent=category.name;
   const search=el('productSearch'),fit=el('fitOnly');
+  const bedSizes=category.slug==='beds'?setupBedSizeFilter(renderCatalog):null;
   const limits=measurementLabels.map(name=>{
     const label=document.createElement('label'),input=document.createElement('input');
     label.append('Max '+name.toLowerCase()+' ('+state.unit+')',input);
@@ -809,7 +831,7 @@ function setupCatalog(){
   function renderCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
     const products=ikeaProducts.filter(product=>{
-      if(!category.types.includes(product.type))return false;
+      if(!category.types.includes(product.type)||(bedSizes&&!bedSizes.matches(product)))return false;
       const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
       const dimensions=product.inches.map(inches=>inches*2.54);
       if(!words.every(word=>label.includes(word))||limits.some((input,i)=>input.value!==''&&dimensions[i]>input.valueAsNumber*factor()+1e-6))return false;
@@ -822,7 +844,7 @@ function setupCatalog(){
   }
   for(const input of [search,fit,...limits])input.addEventListener('input',renderCatalog);
   el('clearFilters').onclick=()=>{
-    search.value='';fit.checked=false;
+    search.value='';fit.checked=false;bedSizes?.reset();
     for(const input of limits)input.value='';
     renderCatalog();search.focus();
   };
