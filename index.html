@@ -345,9 +345,11 @@ function draw(bad){
     }
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
   }
+  const openings=state.additions.filter(isOpening).flatMap(a=>
+    !topView&&drag?.addition===a&&drag.preview?wrappedOpening(a,drag.preview.position,drag.preview.sill):[a]);
   if(!topView){
     for(const i of backWalls)wallPanel(i,false);
-    for(const a of state.additions)if(isOpening(a)&&backWalls.includes(a.wall))opening(a);
+    for(const a of openings)if(backWalls.includes(a.wall))opening(a);
   }
   const depth=([x,y,z])=>rise*(s*x+c*z)+tilt*y;
   const ordered=state.items.slice().sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]));
@@ -368,12 +370,9 @@ function draw(bad){
     ctx.strokeStyle='#5c6456';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.setLineDash([1,5]);ctx.stroke();
     ctx.restore();
   }
+  for(const a of openings)if(topView||!backWalls.includes(a.wall))opening(a);
   for(const a of state.additions){
-    if(isOpening(a)){
-      if(topView||!backWalls.includes(a.wall))opening(a);
-      continue;
-    }
-    if(!additionFits(a))continue;
+    if(isOpening(a)||!additionFits(a))continue;
     const y=r.h-a.drop,color=additionTypes[a.type].color,[x,z]=view([a.x,y,a.z]);
     if(!topView&&a.drop){
       ctx.beginPath();line([a.x,r.h,a.z],[a.x,y,a.z]);ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
@@ -553,20 +552,79 @@ function wallCoordinates(axes,x,y,fallback){
   const distance=Math.abs(dx)<Math.abs(rise)*.08?fallback:(x-axes.x)/dx;
   return [distance,(y-axes.y-distance*dy)/rise];
 }
-function moveOpeningIn3D(drag,x,y){
+function perimeterStarts(){
+  const {w,d}=state.room;
+  return [0,w,w+d,2*w+d,2*(w+d)];
+}
+function openingCenter(a){
+  const starts=perimeterStarts(),center=a.offset+a.w/2;
+  return starts[a.wall]+(a.wall<2?center:wallLength(a.wall)-center);
+}
+function wrappedOpening(a,position,sill){
+  const starts=perimeterStarts(),length=starts[4];
+  const first=((position-a.w/2)%length+length)%length,last=first+a.w;
+  const visible=[];
+  for(let interval=0;interval<8;interval++){
+    const wall=interval%4,lap=interval>=4?length:0;
+    const base=starts[wall]+lap,lo=Math.max(first,base),hi=Math.min(last,starts[wall+1]+lap);
+    if(hi-lo<.001)continue;
+    const w=hi-lo,offset=wall<2?lo-base:wallLength(wall)-(hi-base);
+    visible.push({...a,wall,w,offset:Math.max(0,offset),sill});
+  }
+  return visible;
+}
+let openingFrame=0;
+function animateOpening(active){
+  if(openingFrame)return;
+  openingFrame=requestAnimationFrame(()=>{
+    openingFrame=0;
+    if(drag!==active||!active.preview)return;
+    const p=active.preview;
+    const step=Math.max(1,active.addition.w*.3);
+    p.position+=clamp((p.target-p.position)*.46,-step,step);
+    p.sill+=(active.addition.sill-p.sill)*.46;
+    if(Math.abs(p.target-p.position)<.15&&Math.abs(active.addition.sill-p.sill)<.15){
+      active.preview=null;
+    }else animateOpening(active);
+    redraw();
+  });
+}
+function moveOpeningIn3D(drag,x,y,release=false){
   const {addition:a,grab}=drag,h=state.room.h;
+  const previousWall=a.wall,previousCenter=openingCenter(a),previousSill=a.sill;
   function placement(wall){
     const axes=wallAxes(wall),max=wallLength(wall)-a.w;
     const [distance,height]=wallCoordinates(axes,x,y,a.offset+grab.along);
     const raw=distance-grab.along;
-    const offset=snapToWallEnd(clamp(raw,0,max),max);
-    const sill=clamp(height-grab.up,0,h-a.h);
-    const [px,py]=sceneView(wallPoint(wall,offset+grab.along,sill+grab.up));
-    return {wall,raw,max,offset,sill,score:Math.hypot(x-px,y-py),axes};
+    const heightMax=h-a.h;
+    const candidates=[[clamp(raw,0,max),clamp(height-grab.up,0,heightMax)]];
+    for(const offset of [0,max]){
+      const [,py]=sceneView(wallPoint(wall,offset+grab.along,grab.up));
+      candidates.push([offset,clamp((y-py)/axes.rise,0,heightMax)]);
+    }
+    const lengthSquared=axes.dx**2+axes.dy**2;
+    for(const sill of [0,heightMax]){
+      const [px,py]=sceneView(wallPoint(wall,grab.along,sill+grab.up));
+      const offset=((x-px)*axes.dx+(y-py)*axes.dy)/lengthSquared;
+      candidates.push([clamp(offset,0,max),sill]);
+    }
+    let best={score:Infinity};
+    for(const [offset,sill] of candidates){
+      const [px,py]=sceneView(wallPoint(wall,offset+grab.along,sill+grab.up));
+      const score=Math.hypot(x-px,y-py);
+      if(score<best.score)best={offset,sill,score};
+    }
+    return {...best,wall,raw,max,axes};
   }
   let next=placement(a.wall);
   // Switch only at the shared corner and favor the current wall by a few pixels.
-  if(next.raw<0||next.raw>next.max){
+  if(release){
+    for(let wall=0;wall<4;wall++){
+      if(wall===a.wall||wallLength(wall)<a.w)continue;
+      const candidate=placement(wall);
+      if(candidate.score<next.score-.5)next=candidate;
+    }
+  }else if(next.raw<0||next.raw>next.max){
     const corner=wallPoint(a.wall,next.raw<0?0:wallLength(a.wall),0);
     // Wall coordinates run left-to-right or back-to-front, independent of wall winding.
     const shared=[(a.wall+1)%4,(a.wall+3)%4].find(wall=>
@@ -576,7 +634,13 @@ function moveOpeningIn3D(drag,x,y){
       if(Math.abs(candidate.axes.dx)>=Math.abs(candidate.axes.rise)*.08&&candidate.score+4<next.score)next=candidate;
     }
   }
-  a.wall=next.wall;a.offset=next.offset;a.sill=next.sill;
+  a.wall=next.wall;a.offset=snapToWallEnd(next.offset,next.max);a.sill=next.sill;
+  if(release)return;
+  if(previousWall===a.wall&&!drag.preview)return;
+  const p=drag.preview??={position:previousCenter,sill:previousSill};
+  const perimeter=perimeterStarts()[4],target=openingCenter(a);
+  p.target=target+Math.round((p.position-target)/perimeter)*perimeter;
+  animateOpening(drag);
 }
 function moveAddition(drag,x,y){
   const {addition:a,original,start}=drag,{w,d}=state.room;
@@ -636,6 +700,11 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(drag?.pointer!==e.pointerId)return;
+  if(e.type==='pointerup'&&drag.moved&&drag.grab){
+    const box=canvas.getBoundingClientRect();
+    moveOpeningIn3D(drag,e.clientX-box.left,e.clientY-box.top,true);
+  }
+  if(openingFrame){cancelAnimationFrame(openingFrame);openingFrame=0;}
   if(drag.p||drag.moved)save();
   drag=null;refresh();
 };
