@@ -324,7 +324,7 @@ function draw(bad){
     hits.push({addition:a,poly:panel});
     const outside=window&&!backWalls.includes(a.wall);
     const point=(u,v)=>view(wallPoint(a.wall,start+a.w*u,y+a.h*v));
-    ctx.save();polygon(panel,outside?null:window?'#eaf7fc99':'#e8cda7');ctx.clip();
+    ctx.save();polygon(panel,window?(outside?'#a6d8f36b':'#c1e4f4ce'):'#e8cda7');ctx.clip();
     if(window){
       ctx.beginPath();
       for(const u of [0,.5])for(const v of [0,.5]){
