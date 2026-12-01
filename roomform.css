@@ -14,5 +14,29 @@
 .category-list li{padding:9px 10px}
 .category-list li+li{border-top:1px solid #deded4}
 .category-link{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:6px;background:#394e35;color:#fff;text-decoration:none;font-weight:600}
-.category-link:hover{background:#4d6246}.category-link:focus-visible,.picker-back:focus-visible{outline:2px solid #517041;outline-offset:2px}
-.picker-back[hidden]{display:none}.picker-back{display:inline-block;margin-bottom:10px;color:#425e3b;font-size:13px}
+.category-link:hover{background:#4d6246}.category-link:focus-visible{outline:2px solid #517041;outline-offset:2px}
+
+
+.browse{max-width:1440px}
+.browse-heading{margin-bottom:22px}
+.browse-layout{display:grid;grid-template-columns:minmax(195px,240px) minmax(0,1fr);gap:20px;align-items:start}
+.browse-filters input[type=search],.browse-filters input[type=number]{width:100%}
+.fit-filter{display:flex;align-items:center;gap:8px;margin:14px 0 4px}
+.fit-filter input{accent-color:#394e35}
+.catalog-return,.browse-item a{color:#425e3b;text-underline-offset:3px}
+.catalog-return{font-weight:600}
+.browse-results{padding:0}
+.browse-list{padding:0;margin:0;list-style:none}
+.browse-columns,.browse-row{display:grid;grid-template-columns:minmax(200px,1fr) repeat(3,minmax(65px,100px)) 74px;gap:12px;align-items:center;padding:12px 16px}
+.browse-columns{background:#edece4;font-weight:600;font-size:12px;color:#53584d}
+.browse-row{border-top:1px solid #deded4}
+.browse-item{display:flex;align-items:center;gap:12px;min-width:0}
+.browse-item canvas{display:block;width:84px;height:54px;flex:none;object-fit:contain;background:#eeece3;border-radius:6px}
+.browse-item strong,.browse-item small{display:block}
+.browse-item small,.browse-item a{font-size:12px}
+.browse-measurement{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+.browse-row button{justify-self:end;white-space:nowrap}
+.browse-empty,.browse-status:not(:empty){padding:12px 16px}
+.browse-status{color:#394e35;font-size:13px}
+@media(max-width:850px){.browse-columns,.browse-row{grid-template-columns:minmax(130px,1fr) repeat(3,minmax(53px,72px)) 65px;gap:7px;padding-inline:10px}.browse-item canvas{width:58px;height:42px}}
+@media(max-width:680px){.browse-layout{grid-template-columns:1fr;gap:12px}.browse-columns{display:none}.browse-row{grid-template-columns:repeat(3,minmax(0,1fr)) auto}.browse-item{grid-column:1/-1}.browse-measurement::before{content:attr(data-label);display:block;font-size:11px;color:#555a4f}}

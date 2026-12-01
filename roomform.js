@@ -1,5 +1,13 @@
 'use strict';
-document.getElementById('app').innerHTML="<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Additions</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">+ Door</button><button id=\"addWindow\" type=\"button\">+ Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><a class=\"picker-back\" id=\"pickerBack\" href=\"./\" hidden>← All furniture categories</a><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><p class=\"picker-note\" id=\"pickerNote\" hidden>IKEA U.S. measurements · original 3D previews</p>\n<ul class=\"category-list\" id=\"categoryList\"></ul><div id=\"pickerSearch\" hidden><label class=\"space\">Search this category<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label></div>\n<p id=\"productCount\" class=\"picker-note\" aria-live=\"polite\"></p><div class=\"picker-results\" id=\"products\"></div></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\"><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p>\n</main>";
+const furnitureCategories=[
+  {name:'Beds',choice:'a bed',slug:'beds',types:['Bed']},
+  {name:'Tables & desks',choice:'a table or desk',slug:'tables-and-desks',types:['Coffee table','Desk']},
+  {name:'Couches',choice:'a couch',slug:'couches',types:['Sofa']},
+  {name:'Chairs',choice:'a chair',slug:'chairs',types:['Armchair']},
+  {name:'Shelves',choice:'a shelf',slug:'shelves',types:['Bookcase']}
+];
+const category=furnitureCategories.find(entry=>entry.slug===document.body.dataset.category);
+document.getElementById('app').innerHTML=category?"<header><strong>Room<span>form</span></strong><a class=\"catalog-return\" href=\"./\">← Back to room</a></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<label class=\"fit-filter\"><input id=\"fitOnly\" type=\"checkbox\"> Fits room dimensions</label>\n<p class=\"picker-note\">Checks width, depth, and height at 0° or 90°.</p>\n<div class=\"line\"></div>\n<div id=\"sizeFilters\"></div>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Additions</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">+ Door</button><button id=\"addWindow\" type=\"button\">+ Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\"><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p>\n</main>";
 const el = id => document.getElementById(id);
 const catalog = {
   Sofa:[210,92,86,'#a77c61'], Armchair:[86,86,92,'#839274'],
@@ -45,7 +53,7 @@ try{
   }
 }catch{}
 let selected=state.items[0]?.id, angle=-.55, zoom=1, topView=false;
-const canvas=el('scene'), ctx=canvas.getContext('2d');
+const canvas=el('scene'), ctx=canvas?.getContext('2d');
 let projection, sceneView, hits=[];
 function save(){
   state.layoutVersion=2;
@@ -125,7 +133,12 @@ function add(type,product){
     const [w,d,h]=product.inches.map(inches=>inches*2.54);
     Object.assign(p,{w,d,h,name:product.name+' '+product.description.split(' · ')[0],color:product.color,sku:product.sku});
   }
-  state.items.push(p);selected=p.id;save();refresh();
+  state.items.push(p);selected=p.id;save();
+  if(category){
+    if(el('status').textContent==='Saved in this browser')el('status').textContent=p.name+' added to your room.';
+    return;
+  }
+  refresh();
   if(!product)el('editDetails').open=true;
 }
 function wallLength(wall){return wall%2?state.room.d:state.room.w;}
@@ -221,7 +234,7 @@ function refresh(){
     ed.append(button('Rotate 90°',()=>{p.a=(p.a+90)%360;save();refresh();},'full'),
       button('Remove piece',()=>{state.items=state.items.filter(i=>i!==p);selected=state.items[0]?.id;save();refresh();},'full remove'));
   }else{ed.textContent='Add or select a piece to edit it.';}
-  renderAdditions();renderProducts();redraw();
+  renderAdditions();redraw();
 }
 function redraw(){
   const {issues,bad}=check();
@@ -494,6 +507,7 @@ function showPieceName(tooltip,p,clientX,clientY){
   tooltip.style.top=Math.max(4,Math.min(clientY-box.top+12,box.height-tooltip.offsetHeight-4))+'px';
 }
 const mapItem=target=>state.items.find(p=>p.id===target.dataset?.id);
+if(!category){
 roomMap.onpointermove=e=>showPieceName(mapTooltip,mapItem(e.target),e.clientX,e.clientY);
 roomMap.onpointerleave=roomMap.onfocusout=()=>{mapTooltip.hidden=true;};
 roomMap.onfocusin=e=>{
@@ -509,6 +523,7 @@ roomMap.onkeydown=e=>{
   if(e.key!=='Enter'&&e.key!==' ')return;
   e.preventDefault();selectMapItem(e.target);
 };
+}
 function sceneHit(x,y){
   for(let i=hits.length-1;i>=0;i--)if(contains(hits[i].poly,x,y))return hits[i];
 }
@@ -639,6 +654,7 @@ function moveAddition(drag,x,y){
   }
 }
 let drag;
+if(!category){
 canvas.onpointerleave=()=>{sceneTooltip.hidden=true;};
 canvas.onpointerdown=e=>{
   if(drag||!projection||(e.button!==0&&e.button!==2))return;
@@ -704,6 +720,7 @@ canvas.addEventListener('wheel',e=>{
   const steps=Math.max(-3,Math.min(3,-e.deltaY*unit/100));
   zoomBy(steps);
 },{passive:false});
+}
 function paintPreview(canvas,product){
   const [w,d,h]=product.inches;
   const p={w,d,h,x:0,z:0,a:0,type:product.type,color:product.color,sku:product.sku};
@@ -717,24 +734,7 @@ function paintPreview(canvas,product){
     g.fillStyle=fill;g.fill();g.strokeStyle=fill;g.stroke();
   }
 }
-const furnitureCategories=[
-  {name:'Beds',choice:'a bed',slug:'beds',types:['Bed']},
-  {name:'Tables & desks',choice:'a table or desk',slug:'tables-and-desks',types:['Coffee table','Desk']},
-  {name:'Couches',choice:'a couch',slug:'couches',types:['Sofa']},
-  {name:'Chairs',choice:'a chair',slug:'chairs',types:['Armchair']},
-  {name:'Shelves',choice:'a shelf',slug:'shelves',types:['Bookcase']}
-];
-const category=furnitureCategories.find(entry=>entry.slug===document.body.dataset.category);
 function setupPicker(){
-  if(category){
-    el('pickerTitle').textContent=category.name;
-    el('pickerBack').hidden=false;
-    el('pickerNote').hidden=false;
-    el('pickerSearch').hidden=false;
-    el('productSearch').oninput=renderProducts;
-    el('categoryList').hidden=true;
-    return;
-  }
   for(const entry of furnitureCategories){
     const row=document.createElement('li'),link=document.createElement('a'),plus=document.createElement('span');
     link.className='category-link';link.href=entry.slug+'/';
@@ -742,35 +742,62 @@ function setupPicker(){
     link.append(plus,'Choose '+entry.choice);row.append(link);el('categoryList').append(row);
   }
 }
-let displayedCatalogKey;
-function renderProducts(){
-  if(!category)return;
-  const query=el('productSearch').value.trim().toLowerCase();
-  const key=JSON.stringify([state.unit,query]);
-  if(displayedCatalogKey===key)return;
-  displayedCatalogKey=key;
-  const products=ikeaProducts.filter(product=>{
-    const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
-    return category.types.includes(product.type)&&query.split(/\s+/).every(word=>label.includes(word));
-  });
-  el('productCount').textContent=products.length?products.length+(products.length===1?' item':' items')+' · W × D × H':'No items match your search.';
-  el('products').replaceChildren(...products.map(productCard));
-}
-function productCard(product){
-  const card=document.createElement('article');card.className='product';
+const measurementLabels=['Width','Depth','Height'];
+function catalogRow(product){
+  const row=document.createElement('li');row.className='browse-row';
+  const info=document.createElement('div');info.className='browse-item';
   const preview=document.createElement('canvas');preview.width=240;preview.height=152;
-  preview.setAttribute('aria-hidden','true');paintPreview(preview,product);card.append(preview);
-  const name=document.createElement('strong');name.className='product-title';name.textContent=product.name;
+  preview.setAttribute('aria-hidden','true');paintPreview(preview,product);
+  const details=document.createElement('div');
+  const name=document.createElement('strong');name.textContent=product.name;
   const desc=document.createElement('small');desc.textContent=product.description;
-  const dimensions=document.createElement('small');
-  dimensions.textContent=product.inches.map(v=>display(v*2.54)).join(' × ')+' '+state.unit;
-  const actions=document.createElement('div');actions.className='product-actions';
   const link=document.createElement('a');link.href=ikeaUrl(product);link.target='_blank';link.rel='noopener noreferrer';
   link.textContent='IKEA photos ↗';link.setAttribute('aria-label','See '+product.name+' product photos on IKEA');
-  const addButton=button('Add',()=>add(product.type,product),'primary');
-  addButton.setAttribute('aria-label','Add '+product.name+' to room');
-  actions.append(link,addButton);card.append(name,desc,dimensions,actions);return card;
+  details.append(name,desc,link);info.append(preview,details);row.append(info);
+  product.inches.forEach((inches,index)=>{
+    const dimension=document.createElement('span');dimension.className='browse-measurement';
+    dimension.setAttribute('aria-label',measurementLabels[index]+' '+display(inches*2.54)+' '+state.unit);
+    dimension.textContent=display(inches*2.54)+' '+state.unit;
+    dimension.dataset.label=measurementLabels[index];row.append(dimension);
+  });
+  const action=button('+ Add',()=>add(product.type,product),'primary');
+  action.setAttribute('aria-label','Add '+product.name+' to room');row.append(action);
+  return row;
 }
+function setupCatalog(){
+  el('catalogTitle').textContent=category.name;
+  const search=el('productSearch'),fit=el('fitOnly');
+  const limits=measurementLabels.map(name=>{
+    const label=document.createElement('label'),input=document.createElement('input');
+    label.append('Max '+name.toLowerCase()+' ('+state.unit+')',input);
+    input.type='number';input.min='0';input.step='any';
+    label.className='space';el('sizeFilters').append(label);return input;
+  });
+  function renderCatalog(){
+    const words=search.value.trim().toLowerCase().split(/\s+/);
+    const products=ikeaProducts.filter(product=>{
+      if(!category.types.includes(product.type))return false;
+      const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
+      const dimensions=product.inches.map(inches=>inches*2.54);
+      if(!words.every(word=>label.includes(word))||limits.some((input,i)=>input.value!==''&&dimensions[i]>input.valueAsNumber*factor()+1e-6))return false;
+      const [w,d,h]=dimensions,r=state.room;
+      return !fit.checked||h<=r.h&&((w<=r.w&&d<=r.d)||(d<=r.w&&w<=r.d));
+    });
+    el('catalogCount').textContent=products.length+(products.length===1?' item':' items');
+    el('products').replaceChildren(...products.map(catalogRow));
+    el('noProducts').hidden=products.length>0;
+  }
+  for(const input of [search,fit,...limits])input.addEventListener('input',renderCatalog);
+  el('clearFilters').onclick=()=>{
+    search.value='';fit.checked=false;
+    for(const input of limits)input.value='';
+    renderCatalog();search.focus();
+  };
+  renderCatalog();
+}
+if(category){
+  setupCatalog();
+}else{
 setupPicker();
 el('addDoor').onclick=()=>addRoomFeature('door');
 el('addWindow').onclick=()=>addRoomFeature('window');
@@ -799,3 +826,6 @@ el('file').onchange=async e=>{
   e.target.value='';
 };
 new ResizeObserver(redraw).observe(canvas);refresh();
+
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
