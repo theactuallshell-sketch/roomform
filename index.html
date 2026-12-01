@@ -82,7 +82,7 @@ try{
 }catch{}
 let selected=state.items[0]?.id, angle=-.55, zoom=1, topView=false;
 const canvas=el('scene'), ctx=canvas.getContext('2d');
-let projection, hits=[];
+let projection, sceneView, hits=[];
 function save(){
   state.layoutVersion=2;
   try{localStorage.setItem('roomform-v1',JSON.stringify(state));el('status').textContent='Saved in this browser';}
@@ -224,7 +224,7 @@ function renderAdditions(){
     if(a.type==='pendant')field(panel,'Drop from ceiling',a.drop,v=>a.drop=v,true,0);
   }
   const hint=document.createElement('p');hint.className='picker-note';
-  hint.textContent=isOpening(a)?'Drag along the wall in 3D. Use Top to switch walls.':'Drag the light across the ceiling.';
+  hint.textContent=isOpening(a)?'Drag to position. Drag past a corner to switch walls.':'Drag the light across the ceiling.';
   panel.append(hint);
   if(!additionFits(a)){
     const warning=document.createElement('p');warning.className='addition-warning';
@@ -275,6 +275,7 @@ function draw(bad){
   const scale=zoom*Math.min((W-35)/(Math.abs(c)*r.w+Math.abs(s)*r.d), (H-35)/((Math.abs(s)*r.w+Math.abs(c)*r.d)*tilt+r.h*rise));
   const ox=W/2,oy=H/2+scale*r.h*rise/2;
   const view=([x,y,z])=>[ox+scale*(c*(x-r.w/2)-s*(z-r.d/2)),oy+scale*(tilt*(s*(x-r.w/2)+c*(z-r.d/2))-rise*y)];
+  sceneView=view;
   projection=(x,y)=>{
     const u=(x-ox)/scale,v=(y-oy)/scale/tilt;
     return [r.w/2+c*u+s*v,r.d/2-s*u+c*v];
@@ -320,9 +321,8 @@ function draw(bad){
       return;
     }
     const panel=pts.map(view),window=a.type==='window';
-    const origin=view(wallPoint(a.wall,0,0)),along=view(wallPoint(a.wall,1,0)),up=view(wallPoint(a.wall,0,1));
-    hits.push({addition:a,poly:panel,wallAxes:{dx:along[0]-origin[0],dy:along[1]-origin[1],rise:up[1]-origin[1]}});
-    polygon(panel,window?'#e4f4fb':'#e8cda7');
+    hits.push({addition:a,poly:panel});
+    ctx.save();polygon(panel,window?'#e4f4fb':'#e8cda7');ctx.clip();
     if(!window){
       ctx.save();ctx.clip();
       const point=(u,v)=>view(wallPoint(a.wall,start+a.w*u,y+a.h*v));
@@ -343,7 +343,7 @@ function draw(bad){
     }else{
       line(wallPoint(a.wall,end-a.w*.23,y+a.h*.48),wallPoint(a.wall,end-a.w*.11,y+a.h*.48));
     }
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
   }
   if(!topView){
     for(const i of backWalls)wallPanel(i,false);
@@ -537,22 +537,57 @@ function sceneHit(x,y){
   for(let i=hits.length-1;i>=0;i--)if(contains(hits[i].poly,x,y))return hits[i];
 }
 function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
-function moveAddition(drag,x,y){
-  const {addition:a,original,wallAxes,start}=drag,{w,d,h}=state.room;
-  if(wallAxes){
-    const {dx,dy,rise}=wallAxes;
-    const along=Math.abs(dx)<Math.abs(rise)*.08?0:(x-drag.x)/dx;
-    a.offset=clamp(original.offset+along,0,wallLength(a.wall)-a.w);
-    a.sill=clamp(original.sill+(y-drag.y-dy*along)/rise,0,h-a.h);
-    return;
+function snapToWallEnd(offset,max){
+  if(offset<=Math.min(4,max/2))return 0;
+  if(offset>=max-Math.min(4,max/2))return max;
+  return offset;
+}
+function wallAxes(wall){
+  const [x,y]=sceneView(wallPoint(wall,0,0));
+  const [ax,ay]=sceneView(wallPoint(wall,1,0));
+  const [,up]=sceneView(wallPoint(wall,0,1));
+  return {x,y,dx:ax-x,dy:ay-y,rise:up-y};
+}
+function wallCoordinates(axes,x,y,fallback){
+  const {dx,dy,rise}=axes;
+  const distance=Math.abs(dx)<Math.abs(rise)*.08?fallback:(x-axes.x)/dx;
+  return [distance,(y-axes.y-distance*dy)/rise];
+}
+function moveOpeningIn3D(drag,x,y){
+  const {addition:a,grab}=drag,h=state.room.h;
+  function placement(wall){
+    const axes=wallAxes(wall),max=wallLength(wall)-a.w;
+    const [distance,height]=wallCoordinates(axes,x,y,a.offset+grab.along);
+    const raw=distance-grab.along;
+    const offset=snapToWallEnd(clamp(raw,0,max),max);
+    const sill=clamp(height-grab.up,0,h-a.h);
+    const [px,py]=sceneView(wallPoint(wall,offset+grab.along,sill+grab.up));
+    return {wall,raw,max,offset,sill,score:Math.hypot(x-px,y-py),axes};
   }
+  let next=placement(a.wall);
+  // Switch only at the shared corner and favor the current wall by a few pixels.
+  if(next.raw<0||next.raw>next.max){
+    const corner=wallPoint(a.wall,next.raw<0?0:wallLength(a.wall),0);
+    // Wall coordinates run left-to-right or back-to-front, independent of wall winding.
+    const shared=[(a.wall+1)%4,(a.wall+3)%4].find(wall=>
+      [0,wallLength(wall)].some(end=>wallPoint(wall,end,0).every((v,i)=>v===corner[i])));
+    if(shared!==undefined&&wallLength(shared)>=a.w){
+      const candidate=placement(shared);
+      if(Math.abs(candidate.axes.dx)>=Math.abs(candidate.axes.rise)*.08&&candidate.score+4<next.score)next=candidate;
+    }
+  }
+  a.wall=next.wall;a.offset=next.offset;a.sill=next.sill;
+}
+function moveAddition(drag,x,y){
+  const {addition:a,original,start}=drag,{w,d}=state.room;
+  if(drag.grab){moveOpeningIn3D(drag,x,y);return;}
   const [worldX,worldZ]=projection(x,y);
   if(isOpening(a)){
     const walls=[Math.abs(worldZ),Math.abs(w-worldX),Math.abs(d-worldZ),Math.abs(worldX)];
     const wall=walls.reduce((best,distance,i)=>wallLength(i)>=a.w&&distance<walls[best]?i:best,a.wall);
     const axis=wall%2?1:0,world=[worldX,worldZ][axis];
     const offset=wall===original.wall?original.offset+world-start[axis]:world-a.w/2;
-    a.wall=wall;a.offset=clamp(offset,0,wallLength(wall)-a.w);
+    a.wall=wall;a.offset=snapToWallEnd(clamp(offset,0,wallLength(wall)-a.w),wallLength(wall)-a.w);
   }else{
     const radius=a.w/2;
     a.x=clamp(original.x+worldX-start[0],radius,w-radius);
@@ -569,8 +604,14 @@ canvas.onpointerdown=e=>{
   const orbit=!topView&&(e.button===2||(e.pointerType==='touch'&&!hit));
   if(!p&&!addition&&!orbit)return;
   sceneTooltip.hidden=true;
-  drag={pointer:e.pointerId,p,addition,wallAxes:hit?.wallAxes,x,y,start:projection(x,y),px:p?.x,pz:p?.z,angle};
-  if(addition)drag.original={...addition};
+  drag={pointer:e.pointerId,p,addition,x,y,start:projection(x,y),px:p?.x,pz:p?.z,angle};
+  if(addition){
+    drag.original={...addition};
+    if(!topView&&isOpening(addition)){
+      const [distance,height]=wallCoordinates(wallAxes(addition.wall),x,y,addition.offset+addition.w/2);
+      drag.grab={along:clamp(distance-addition.offset,0,addition.w),up:clamp(height-addition.sill,0,addition.h)};
+    }
+  }
   canvas.setPointerCapture(e.pointerId);
   if(p){selected=p.id;refresh();}
   if(addition){selectedAddition=addition.id;renderAdditions();redraw();}
