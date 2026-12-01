@@ -324,14 +324,14 @@ function draw(bad){
     hits.push({addition:a,poly:panel});
     const outside=window&&!backWalls.includes(a.wall);
     const point=(u,v)=>view(wallPoint(a.wall,start+a.w*u,y+a.h*v));
-    ctx.save();polygon(panel,outside?null:window?'#eaf7fc':'#e8cda7');ctx.clip();
+    ctx.save();polygon(panel,outside?null:window?'#eaf7fc99':'#e8cda7');ctx.clip();
     if(window){
       ctx.beginPath();
       for(const u of [0,.5])for(const v of [0,.5]){
         ctx.moveTo(...point(u+.12,v+.13));ctx.lineTo(...point(u+.31,v+.32));
         ctx.moveTo(...point(u+.24,v+.12));ctx.lineTo(...point(u+.36,v+.24));
       }
-      ctx.strokeStyle=outside?'#a8ccdf':'#bfddea';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.strokeStyle=outside?'#a8ccdf88':'#bfddea88';ctx.lineWidth=1.2;ctx.stroke();
     }else if(!window){
       ctx.save();
       for(let i=1;i<18;i++){
@@ -345,6 +345,8 @@ function draw(bad){
     ctx.beginPath();
     panel.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     if(window){
+      ctx.strokeStyle='#000';ctx.lineWidth=width;ctx.stroke();
+      ctx.beginPath();
       const middle=start+a.w/2;
       line(wallPoint(a.wall,middle,y),wallPoint(a.wall,middle,upper));
       line(wallPoint(a.wall,start,y+a.h/2),wallPoint(a.wall,end,y+a.h/2));
