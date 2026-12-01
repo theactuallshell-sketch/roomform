@@ -11,6 +11,7 @@
 .map-viewport{position:relative;background:#edebe2;border-radius:7px}.map-viewport svg{display:block;width:100%;height:auto;max-height:200px}.map-viewport polygon{cursor:pointer;stroke-width:1.5}.map-viewport polygon:focus-visible{outline:none;stroke:#222d20;stroke-width:3}.piece-tooltip{position:absolute;z-index:2;pointer-events:none;max-width:calc(100% - 8px);color:#888888;overflow-wrap:anywhere}.piece-tooltip strong{display:block;font-size:12.8px;line-height:1.2}.piece-tooltip small{display:block;margin-top:2px;color:#9c9c9c;font-size:9.6px;line-height:1.2}
 .touch-help{display:none}@media(pointer:coarse){.mouse-help{display:none}.touch-help{display:inline}}
 #mapAdditions{pointer-events:none}.addition-buttons{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}.addition-buttons select{width:100%}.addition-buttons button{white-space:nowrap}.addition-edit{border-top:1px solid #e5e3db;margin-top:12px;padding-top:10px;display:grid;gap:8px}.addition-warning{font-size:12px;color:#923d2d}.addition-edit .full{margin:0}
+.product-category{grid-column:1/-1;margin:6px 0 0;padding:4px 0;border-bottom:1px solid #deded4;font-size:13px}
 </style>
 <body><header><strong>Room<span>form</span></strong><small>3D room planner</small></header>
 <main>
@@ -29,7 +30,7 @@
 <div class="footer"><span><span class="mouse-help">Drag items to move · right-drag to orbit · scroll to zoom</span><span class="touch-help">Drag items to move · drag empty space to orbit in 3D</span></span><span id="fit" class="badge" aria-live="polite"></span></div></section>
 <aside class="panel inspector"><h2>Room map</h2><div class="map-viewport"><svg id="roomMap" viewBox="0 0 240 156" role="group" aria-label="Top-down room map"><rect id="mapFloor" fill="#e1cbb0" stroke="#a98969"></rect><g id="mapPieces"></g><g id="mapAdditions" aria-hidden="true"></g></svg><div class="piece-tooltip" id="mapTooltip" hidden><strong></strong><small></small></div></div>
 <div class="line"></div><section aria-labelledby="pickerTitle"><h2 class="picker-head" id="pickerTitle">Pick furniture</h2><p class="picker-note">IKEA U.S. measurements · original 3D previews</p>
-<div class="picker-controls"><label>Search IKEA items<input id="productSearch" type="search" placeholder="Name or article number"></label><label>Furniture type<select id="productType"><option value="">All types</option></select></label></div>
+<div class="picker-controls"><label>Search IKEA items<input id="productSearch" type="search" placeholder="Name or article number"></label><label>Category<select id="productType"><option value="">All categories</option></select></label></div>
 <p id="productCount" class="picker-note" aria-live="polite"></p><div class="picker-results" id="products"></div></section>
 <div class="line"></div><details class="edit-details" id="editDetails"><summary>Adjust selected piece</summary><div id="editor"></div></details></aside>
 </div><p class="space" id="status" role="status"></p>
@@ -754,35 +755,51 @@ function paintPreview(canvas,product){
   }
 }
 let lastPickerKey;
+const furnitureCategories=[
+  {name:'Beds',types:['Bed']},
+  {name:'Tables & desks',types:['Coffee table','Desk']},
+  {name:'Couches',types:['Sofa']},
+  {name:'Chairs',types:['Armchair']},
+  {name:'Shelves',types:['Bookcase']}
+];
 function renderProducts(){
-  const query=el('productSearch').value.trim().toLowerCase(),type=el('productType').value;
-  const key=JSON.stringify([query,type,state.unit]);
+  const query=el('productSearch').value.trim().toLowerCase(),categoryName=el('productType').value;
+  const key=JSON.stringify([query,categoryName,state.unit]);
   if(key===lastPickerKey)return;
   lastPickerKey=key;
   const list=el('products');list.replaceChildren();
-  const matches=ikeaProducts.filter(p=>{
-    const label=[p.name,p.description,p.sku,p.sku.replaceAll('.','')].join(' ').toLowerCase();
-    return (!type||p.type===type)&&query.split(/\s+/).every(word=>label.includes(word));
-  });
-  el('productCount').textContent=matches.length?matches.length+' of '+ikeaProducts.length+' items · W × D × H':'No items match your search.';
-  for(const product of matches){
-    const card=document.createElement('article');card.className='product';
-    const preview=document.createElement('canvas');preview.width=240;preview.height=152;
-    preview.setAttribute('aria-hidden','true');paintPreview(preview,product);card.append(preview);
-    const name=document.createElement('strong');name.className='product-title';name.textContent=product.name;
-    const desc=document.createElement('small');desc.textContent=product.description;
-    const dimensions=document.createElement('small');
-    dimensions.textContent=product.inches.map(v=>display(v*2.54)).join(' × ')+' '+state.unit;
-    const actions=document.createElement('div');actions.className='product-actions';
-    const link=document.createElement('a');link.href=ikeaUrl(product);link.target='_blank';link.rel='noopener noreferrer';
-    link.textContent='IKEA photos ↗';link.setAttribute('aria-label','See '+product.name+' product photos on IKEA');
-    const addButton=button('Add',()=>add(product.type,product),'primary');
-    addButton.setAttribute('aria-label','Add '+product.name+' to room');
-    actions.append(link,addButton);card.append(name,desc,dimensions,actions);list.append(card);
+  const words=query.split(/\s+/);
+  const groups=furnitureCategories.filter(category=>!categoryName||category.name===categoryName).map(category=>({
+    name:category.name,
+    products:ikeaProducts.filter(p=>{
+      const label=[p.name,p.description,p.sku,p.sku.replaceAll('.',''),category.name].join(' ').toLowerCase();
+      return category.types.includes(p.type)&&words.every(word=>label.includes(word));
+    })
+  })).filter(group=>group.products.length);
+  const count=groups.reduce((sum,group)=>sum+group.products.length,0);
+  el('productCount').textContent=count?count+' of '+ikeaProducts.length+' items · W × D × H':'No items match your search.';
+  for(const group of groups){
+    const heading=document.createElement('h3');heading.className='product-category';heading.textContent=group.name;list.append(heading);
+    for(const product of group.products)list.append(productCard(product));
   }
 }
-for(const type of new Set(ikeaProducts.map(p=>p.type))){
-  const option=document.createElement('option');option.value=type;option.textContent=type;el('productType').append(option);
+function productCard(product){
+  const card=document.createElement('article');card.className='product';
+  const preview=document.createElement('canvas');preview.width=240;preview.height=152;
+  preview.setAttribute('aria-hidden','true');paintPreview(preview,product);card.append(preview);
+  const name=document.createElement('strong');name.className='product-title';name.textContent=product.name;
+  const desc=document.createElement('small');desc.textContent=product.description;
+  const dimensions=document.createElement('small');
+  dimensions.textContent=product.inches.map(v=>display(v*2.54)).join(' × ')+' '+state.unit;
+  const actions=document.createElement('div');actions.className='product-actions';
+  const link=document.createElement('a');link.href=ikeaUrl(product);link.target='_blank';link.rel='noopener noreferrer';
+  link.textContent='IKEA photos ↗';link.setAttribute('aria-label','See '+product.name+' product photos on IKEA');
+  const addButton=button('Add',()=>add(product.type,product),'primary');
+  addButton.setAttribute('aria-label','Add '+product.name+' to room');
+  actions.append(link,addButton);card.append(name,desc,dimensions,actions);return card;
+}
+for(const {name} of furnitureCategories){
+  const option=document.createElement('option');option.value=name;option.textContent=name;el('productType').append(option);
 }
 el('productSearch').oninput=renderProducts;el('productType').onchange=renderProducts;
 el('addDoor').onclick=()=>addRoomFeature('door');
