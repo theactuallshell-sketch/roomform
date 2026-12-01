@@ -57,8 +57,8 @@ const canvas=el('scene'), ctx=canvas?.getContext('2d');
 let projection, sceneView, hits=[];
 function save(){
   state.layoutVersion=2;
-  try{localStorage.setItem('roomform-v1',JSON.stringify(state));el('status').textContent='Saved in this browser';}
-  catch{el('status').textContent='Browser storage is unavailable. Export your layout to keep a copy.';}
+  try{localStorage.setItem('roomform-v1',JSON.stringify(state));el('status').textContent='Saved in this browser';return true;}
+  catch{el('status').textContent='Browser storage is unavailable. Export your layout to keep a copy.';return false;}
 }
 const factor=()=>state.unit==='in'?2.54:1;
 const display=n=>Number((n/factor()).toFixed(2));
@@ -126,18 +126,28 @@ function field(parent,label,val,callback,dimension=true,min=1,max=10000){
 function button(label,fn,className=''){
   const b=document.createElement('button');b.textContent=label;b.className=className;b.onclick=fn;return b;
 }
+let returningToRoom=false;
 function add(type,product){
+  if(returningToRoom)return;
   if(state.items.length>=150){el('status').textContent='This layout supports up to 150 items.';return;}
   const p=piece(type,state.room.w/2,state.room.d/2);
   if(product){
     const [w,d,h]=product.inches.map(inches=>inches*2.54);
     Object.assign(p,{w,d,h,name:product.name+' '+product.description.split(' · ')[0],color:product.color,sku:product.sku});
   }
-  state.items.push(p);selected=p.id;save();
+  state.items.push(p);
+  const saved=save();
   if(category){
-    if(el('status').textContent==='Saved in this browser')el('status').textContent=p.name+' added to your room.';
+    if(saved){
+      returningToRoom=true;
+      location.assign(document.baseURI);
+    }else{
+      state.items.pop();
+      el('status').textContent='Could not add this item because browser storage is unavailable.';
+    }
     return;
   }
+  selected=p.id;
   refresh();
   if(!product)el('editDetails').open=true;
 }
