@@ -1,0 +1,801 @@
+'use strict';
+document.getElementById('app').innerHTML="<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Additions</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">+ Door</button><button id=\"addWindow\" type=\"button\">+ Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><a class=\"picker-back\" id=\"pickerBack\" href=\"./\" hidden>← All furniture categories</a><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><p class=\"picker-note\" id=\"pickerNote\" hidden>IKEA U.S. measurements · original 3D previews</p>\n<ul class=\"category-list\" id=\"categoryList\"></ul><div id=\"pickerSearch\" hidden><label class=\"space\">Search this category<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label></div>\n<p id=\"productCount\" class=\"picker-note\" aria-live=\"polite\"></p><div class=\"picker-results\" id=\"products\"></div></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\"><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p>\n</main>";
+const el = id => document.getElementById(id);
+const catalog = {
+  Sofa:[210,92,86,'#a77c61'], Armchair:[86,86,92,'#839274'],
+  'Coffee table':[110,57,43,'#927357'], Bed:[158,208,103,'#a3a18b'],
+  Desk:[125,62,76,'#997a5a'], Bookcase:[82,34,175,'#82735e'],
+  'Custom piece':[80,60,75,'#85938b']
+};
+const ikeaProducts = [
+  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
+  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
+  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
+  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', slug:'malm-bed-frame-white-90249483', type:'Bed', inches:[66.125,83.125,39.375], color:'#dcd6c9'},
+  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
+  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
+  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
+];
+const ikeaUrl = product => 'https://www.ikea.com/us/en/p/'+product.slug+'/';
+function piece(type,x,z,id=crypto.randomUUID()){
+  const [w,d,h,color]=catalog[type];
+  return {id,type,name:type,w,d,h,color,x,z,a:0};
+}
+const initial={room:{w:480,d:380,h:250},unit:'cm',items:[],additions:[],layoutVersion:2};
+const additionTypes={
+  door:{label:'Door',color:'#87512e'},
+  window:{label:'Window',color:'#92bed4'},
+  flush:{label:'Flush-mount light',color:'#986a15'},
+  pendant:{label:'Pendant light',color:'#986a15'}
+};
+const wallLabels=['Back wall','Right wall','Front wall','Left wall'];
+let selectedAddition;
+const isOpening=a=>a.type==='door'||a.type==='window';
+const starterIds=new Set(['sofa','chair','table','shelf']);
+let state=structuredClone(initial);
+try{
+  const saved=localStorage.getItem('roomform-v1');
+  if(saved){
+    state=validate(JSON.parse(saved));
+    if(state.layoutVersion!==2){
+      state.items=state.items.filter(p=>!starterIds.has(p.id));
+      state.layoutVersion=2;
+      localStorage.setItem('roomform-v1',JSON.stringify(state));
+    }
+  }
+}catch{}
+let selected=state.items[0]?.id, angle=-.55, zoom=1, topView=false;
+const canvas=el('scene'), ctx=canvas.getContext('2d');
+let projection, sceneView, hits=[];
+function save(){
+  state.layoutVersion=2;
+  try{localStorage.setItem('roomform-v1',JSON.stringify(state));el('status').textContent='Saved in this browser';}
+  catch{el('status').textContent='Browser storage is unavailable. Export your layout to keep a copy.';}
+}
+const factor=()=>state.unit==='in'?2.54:1;
+const display=n=>Number((n/factor()).toFixed(2));
+const size=n=>display(n)+' '+state.unit;
+const current=()=>state.items.find(p=>p.id===selected);
+function num(v,min,max){return typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;}
+function validate(data){
+  if(!data || !['cm','in'].includes(data.unit) || !data.room || !['w','d','h'].every(k=>num(data.room[k],1,10000)) || !Array.isArray(data.items) || data.items.length>150)throw Error('Invalid layout');
+  const ids=new Set();
+  for(const p of data.items){
+    if(!p || !Object.hasOwn(catalog,p.type) || typeof p.id!=='string' || ids.has(p.id) || typeof p.name!=='string' || p.name.length>70 ||
+      !/^#[0-9a-f]{6}$/i.test(p.color) || !['w','d','h'].every(k=>num(p[k],1,10000)) || !['x','z','a'].every(k=>num(p[k],-100000,100000)))throw Error('Invalid furniture');
+    ids.add(p.id);
+  }
+  if(data.additions===undefined)data.additions=[];
+  if(!Array.isArray(data.additions)||data.additions.length>100)throw Error('Invalid additions');
+  const additionIds=new Set();
+  for(const a of data.additions){
+    if(!a||typeof a.id!=='string'||additionIds.has(a.id)||!Object.hasOwn(additionTypes,a.type)||!num(a.w,1,10000))throw Error('Invalid addition');
+    const valid=isOpening(a)
+      ? Number.isInteger(a.wall)&&num(a.wall,0,3)&&num(a.offset,0,10000)&&num(a.h,1,10000)&&num(a.sill,0,10000)
+      : num(a.x,0,10000)&&num(a.z,0,10000)&&num(a.drop,0,10000)&&(a.type!=='flush'||a.drop===0);
+    if(!valid)throw Error('Invalid addition dimensions');
+    additionIds.add(a.id);
+  }
+  return data;
+}
+function footprint(p){
+  const t=p.a*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[p.x+u*p.w*c/2-v*p.d*s/2,p.z+u*p.w*s/2+v*p.d*c/2]);
+}
+function overlaps(a,b){
+  for(const q of [a,b])for(let i=0;i<2;i++){
+    const nx=q[i+1][1]-q[i][1], nz=q[i][0]-q[i+1][0];
+    const u=a.map(p=>p[0]*nx+p[1]*nz),v=b.map(p=>p[0]*nx+p[1]*nz);
+    if(Math.min(Math.max(...u),Math.max(...v))-Math.max(Math.min(...u),Math.min(...v))<=1e-7)return false;
+  }
+  return true;
+}
+function check(){
+  const issues=[],bad=new Set(), r=state.room, feet=state.items.map(footprint);
+  state.items.forEach((p,i)=>{
+    if(feet[i].some(([x,z])=>x<-.000001||z<-.000001||x>r.w+.000001||z>r.d+.000001)){
+      issues.push(p.name+' crosses a wall');bad.add(p.id);
+    }
+    if(p.h>r.h+.000001){issues.push(p.name+' exceeds ceiling height');bad.add(p.id);}
+    for(let j=0;j<i;j++)if(overlaps(feet[i],feet[j])){
+      const q=state.items[j];issues.push(p.name+' overlaps '+q.name);bad.add(p.id);bad.add(q.id);
+    }
+  });
+  return {issues,bad};
+}
+function field(parent,label,val,callback,dimension=true,min=1,max=10000){
+  const wrapping=document.createElement('label'),input=document.createElement('input');
+  wrapping.append(label,input);input.type='number';input.step='any';
+  const f=dimension?factor():1;
+  input.min=min/f;input.max=max/f;input.value=dimension?display(val):val;
+  input.addEventListener('change',()=>{
+    if(input.value!==''&&num(input.valueAsNumber*f,min-.00001,max+.00001)){
+      callback(Math.max(min,Math.min(max,input.valueAsNumber*f)));save();refresh();
+    }else input.value=dimension?display(val):val;
+  });
+  parent.append(wrapping);
+}
+function button(label,fn,className=''){
+  const b=document.createElement('button');b.textContent=label;b.className=className;b.onclick=fn;return b;
+}
+function add(type,product){
+  if(state.items.length>=150){el('status').textContent='This layout supports up to 150 items.';return;}
+  const p=piece(type,state.room.w/2,state.room.d/2);
+  if(product){
+    const [w,d,h]=product.inches.map(inches=>inches*2.54);
+    Object.assign(p,{w,d,h,name:product.name+' '+product.description.split(' · ')[0],color:product.color,sku:product.sku});
+  }
+  state.items.push(p);selected=p.id;save();refresh();
+  if(!product)el('editDetails').open=true;
+}
+function wallLength(wall){return wall%2?state.room.d:state.room.w;}
+function wallPoint(wall,distance,y){
+  const {w,d}=state.room;
+  if(wall===0)return [distance,y,0];
+  if(wall===1)return [w,y,distance];
+  if(wall===2)return [distance,y,d];
+  return [0,y,distance];
+}
+function additionFits(a){
+  const {w,d,h}=state.room;
+  const radius=a.w/2;
+  return isOpening(a)
+    ? a.offset+a.w<=wallLength(a.wall)+1e-6&&a.sill+a.h<=h+1e-6
+    : a.x-radius>=-1e-6&&a.x+radius<=w+1e-6&&a.z-radius>=-1e-6&&a.z+radius<=d+1e-6&&a.drop<=h+1e-6;
+}
+function addRoomFeature(type){
+  if(state.additions.length>=100){el('status').textContent='This layout supports up to 100 additions.';return;}
+  const r=state.room,id=crypto.randomUUID();
+  let a;
+  if(type==='door'||type==='window'){
+    const door=type==='door',w=Math.min(door?90:120,r.w),h=Math.min(door?205:100,r.h);
+    const offset=(r.w-w)*(door ? .18 : .62);
+    a={id,type,wall:0,w,h,offset,sill:door?0:Math.min(95,r.h-h)};
+  }else{
+    a={id,type,w:Math.min(type==='pendant'?30:40,r.w,r.d),x:r.w/2,z:r.d/2,drop:type==='pendant'?Math.min(35,r.h):0};
+  }
+  state.additions.push(a);selectedAddition=id;save();refresh();
+}
+function additionSelect(parent,label,entries,value,change){
+  const wrap=document.createElement('label'),select=document.createElement('select');
+  for(const [key,text] of entries){
+    const option=document.createElement('option');
+    option.value=String(key);option.textContent=text;select.append(option);
+  }
+  select.value=String(value);select.onchange=()=>change(select.value);
+  wrap.append(label,select);parent.append(wrap);
+}
+function renderAdditions(){
+  const editor=el('additionEditor');editor.replaceChildren();
+  if(!state.additions.length){selectedAddition=undefined;return;}
+  const a=state.additions.find(p=>p.id===selectedAddition)??state.additions[0];selectedAddition=a.id;
+  const panel=document.createElement('div');panel.className='addition-edit';editor.append(panel);
+  additionSelect(panel,'Edit addition',state.additions.map((p,i)=>[p.id,additionTypes[p.type].label+' '+(i+1)]),a.id,id=>{
+    selectedAddition=id;renderAdditions();redraw();editor.querySelector('select')?.focus();
+  });
+  if(isOpening(a)){
+    additionSelect(panel,'Wall',wallLabels.map((label,i)=>[i,label]),a.wall,value=>{
+      a.wall=Number(value);a.offset=Math.min(a.offset,Math.max(0,wallLength(a.wall)-a.w));save();refresh();
+    });
+    const dims=document.createElement('div');dims.className='fields pair';panel.append(dims);
+    field(dims,'Width',a.w,v=>a.w=v);field(dims,'Height',a.h,v=>a.h=v);
+    field(panel,a.wall%2?'Offset from back corner':'Offset from left corner',a.offset,v=>a.offset=v,true,0);
+    field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
+  }else{
+    const pos=document.createElement('div');pos.className='fields pair';panel.append(pos);
+    field(pos,'Center X',a.x,v=>a.x=v,true,0);field(pos,'Center depth',a.z,v=>a.z=v,true,0);
+    field(panel,'Diameter',a.w,v=>a.w=v);
+    if(a.type==='pendant')field(panel,'Drop from ceiling',a.drop,v=>a.drop=v,true,0);
+  }
+  const hint=document.createElement('p');hint.className='picker-note';
+  hint.textContent=isOpening(a)?'Drag to position. Drag past a corner to switch walls.':'Drag the light across the ceiling.';
+  panel.append(hint);
+  if(!additionFits(a)){
+    const warning=document.createElement('p');warning.className='addition-warning';
+    warning.textContent=isOpening(a)?'This opening extends beyond the wall.':'This light extends outside the room.';
+    panel.append(warning);
+  }
+  panel.append(button('Remove addition',()=>{
+    state.additions=state.additions.filter(p=>p!==a);save();refresh();
+  },'full remove'));
+}
+function refresh(){
+  const r=state.room, p=current(), room=el('roomFields');
+  el('units').value=state.unit;room.replaceChildren();
+  for(const [k,label] of [['w','Width'],['d','Depth'],['h','Height']])field(room,label,r[k],v=>r[k]=v);
+  el('roomSize').textContent=[r.w,r.d,r.h].map(display).join(' × ')+' '+state.unit;
+  const ed=el('editor');ed.replaceChildren();
+  if(p){
+    const heading=document.createElement('h2');heading.textContent='Edit furniture';ed.append(heading);
+    const product=ikeaProducts.find(entry=>entry.sku===p.sku);
+    if(product){const details=document.createElement('p');details.className='picker-note';details.textContent='IKEA article '+product.sku;ed.append(details);}
+    const label=document.createElement('label'),name=document.createElement('input');label.append('Name',name);
+    name.value=p.name;name.maxLength=70;name.onchange=()=>{p.name=name.value.trim()||p.type;save();refresh();};ed.append(label);
+    const dims=document.createElement('div');dims.className='fields space';ed.append(dims);
+    for(const [k,title] of [['w','Width'],['d','Depth'],['h','Height']])field(dims,title,p[k],v=>p[k]=v);
+    const pos=document.createElement('div');pos.className='fields pair space';ed.append(pos);
+    field(pos,'Center X',p.x,v=>p.x=v,true,-100000,100000);
+    field(pos,'Center depth',p.z,v=>p.z=v,true,-100000,100000);
+    const controls=document.createElement('div');controls.className='space';ed.append(controls);
+    field(controls,'Rotation (°)',p.a,v=>p.a=((v%360)+360)%360,false,-100000,100000);
+    ed.append(button('Rotate 90°',()=>{p.a=(p.a+90)%360;save();refresh();},'full'),
+      button('Remove piece',()=>{state.items=state.items.filter(i=>i!==p);selected=state.items[0]?.id;save();refresh();},'full remove'));
+  }else{ed.textContent='Add or select a piece to edit it.';}
+  renderAdditions();renderProducts();redraw();
+}
+function redraw(){
+  const {issues,bad}=check();
+  const fit=el('fit');fit.textContent=issues.length?issues.length+' fit '+(issues.length===1?'issue':'issues'):state.items.length?'Everything fits':'Empty room';
+  fit.classList.toggle('warn',issues.length>0);
+  draw(bad);
+  drawMap(bad);
+}
+function draw(bad){
+  const W=canvas.clientWidth,H=canvas.clientHeight,dpr=devicePixelRatio||1;
+  if(!W||!H)return;
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const r=state.room, c=topView?1:Math.cos(angle),s=topView?0:Math.sin(angle),tilt=topView?1:.57, rise=topView?0:.82;
+  const scale=zoom*Math.min((W-35)/(Math.abs(c)*r.w+Math.abs(s)*r.d), (H-35)/((Math.abs(s)*r.w+Math.abs(c)*r.d)*tilt+r.h*rise));
+  const ox=W/2,oy=H/2+scale*r.h*rise/2;
+  const view=([x,y,z])=>[ox+scale*(c*(x-r.w/2)-s*(z-r.d/2)),oy+scale*(tilt*(s*(x-r.w/2)+c*(z-r.d/2))-rise*y)];
+  sceneView=view;
+  projection=(x,y)=>{
+    const u=(x-ox)/scale,v=(y-oy)/scale/tilt;
+    return [r.w/2+c*u+s*v,r.d/2-s*u+c*v];
+  };
+  function polygon(points,color,outline){
+    ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    if(color){ctx.fillStyle=color;ctx.fill();}
+    if(outline){ctx.strokeStyle=outline;ctx.lineWidth=1;ctx.stroke();}
+  }
+  const corners=[[0,0,0],[r.w,0,0],[r.w,0,r.d],[0,0,r.d]];
+  polygon(corners.map(view),'#d8bea1','#a98969');
+  const grid= Math.max(25,Math.ceil(Math.max(r.w,r.d)/1250)*25);
+  ctx.strokeStyle='#b4937355';ctx.lineWidth=1;ctx.beginPath();
+  function line(a,b){ctx.moveTo(...view(a));ctx.lineTo(...view(b));}
+  for(let x=grid;x<r.w;x+=grid)line([x,0,0],[x,0,r.d]);
+  for(let z=grid;z<r.d;z+=grid)line([0,0,z],[r.w,0,z]);
+  ctx.stroke();
+  const backWalls=[c>=0?0:2,s>=0?3:1];
+  function wallPanel(i,dashed){
+    const a=corners[i],b=corners[(i+1)%4],wall=r.h;
+    const panel=[a,b,[b[0],wall,b[2]],[a[0],wall,a[2]]].map(view);
+    if(!dashed){
+      polygon(panel,i%2?'#c7cbb8':'#f5f0e1','#b7b8a8');
+      return;
+    }
+    ctx.save();
+    ctx.setLineDash([7,5]);
+    ctx.beginPath();
+    line([a[0],wall,a[2]],a);line(a,b);line(b,[b[0],wall,b[2]]);
+    ctx.strokeStyle='#767b69';ctx.lineWidth=1;ctx.stroke();
+    ctx.restore();
+  }
+  hits=[];
+  function opening(a){
+    if(!additionFits(a))return;
+    const start=a.offset,end=start+a.w,y=a.sill,upper=y+a.h,color=additionTypes[a.type].color;
+    const pts=[wallPoint(a.wall,start,y),wallPoint(a.wall,end,y),wallPoint(a.wall,end,upper),wallPoint(a.wall,start,upper)];
+    const width=a.id===selectedAddition?3:2;
+    if(topView){
+      ctx.beginPath();line(pts[0],pts[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+      const [[x1,y1],[x2,y2]]=pts.slice(0,2).map(view);
+      hits.push({addition:a,poly:[[x1-5,y1-5],[x2+5,y1-5],[x2+5,y2+5],[x1-5,y2+5]]});
+      return;
+    }
+    const panel=pts.map(view),window=a.type==='window';
+    hits.push({addition:a,poly:panel});
+    const outside=window&&!backWalls.includes(a.wall);
+    const point=(u,v)=>view(wallPoint(a.wall,start+a.w*u,y+a.h*v));
+    ctx.save();polygon(panel,window?(outside?'#a6d8f36b':'#c1e4f4ce'):'#e8cda7');ctx.clip();
+    if(window){
+      ctx.beginPath();
+      for(const u of [0,.5])for(const v of [0,.5]){
+        ctx.moveTo(...point(u+.12,v+.13));ctx.lineTo(...point(u+.31,v+.32));
+        ctx.moveTo(...point(u+.24,v+.12));ctx.lineTo(...point(u+.36,v+.24));
+      }
+      ctx.strokeStyle=outside?'#a8ccdf88':'#bfddea88';ctx.lineWidth=1.2;ctx.stroke();
+    }else if(!window){
+      ctx.save();
+      for(let i=1;i<18;i++){
+        const u=i/18,bend=Math.sin(i*2.4)*.028;
+        ctx.beginPath();ctx.moveTo(...point(u,0));
+        ctx.bezierCurveTo(...point(u+bend,.28),...point(u-bend,.68),...point(u+bend*.35,1));
+        ctx.strokeStyle=i%3===0?'#a8733f55':'#b17a4138';ctx.lineWidth=i%3===0?1:.65;ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.beginPath();
+    panel.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+    if(window){
+      ctx.strokeStyle='#000';ctx.lineWidth=width;ctx.stroke();
+      ctx.beginPath();
+      const middle=start+a.w/2;
+      line(wallPoint(a.wall,middle,y),wallPoint(a.wall,middle,upper));
+      line(wallPoint(a.wall,start,y+a.h/2),wallPoint(a.wall,end,y+a.h/2));
+    }else if(!window){
+      line(wallPoint(a.wall,end-a.w*.23,y+a.h*.48),wallPoint(a.wall,end-a.w*.11,y+a.h*.48));
+    }
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+  }
+  const openingMotion=drag?.preview?drag:settlingOpening;
+  const openings=state.additions.filter(isOpening).flatMap(a=>
+    !topView&&openingMotion?.addition===a&&openingMotion.preview
+      ? wrappedOpening(a,openingMotion.preview.position,openingMotion.preview.sill)
+      : [a]);
+  if(!topView){
+    for(const i of backWalls)wallPanel(i,false);
+    for(const a of openings)if(backWalls.includes(a.wall))opening(a);
+  }
+  const depth=([x,y,z])=>rise*(s*x+c*z)+tilt*y;
+  const ordered=state.items.slice().sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]));
+  for(const p of ordered){
+    const outline=bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':null;
+    const feet=footprint(p).map(([x,z])=>view([x,0,z]));
+    polygon(feet,topView?p.color:'#66544833',outline);
+    hits.push({id:p.id,poly:feet});
+    if(topView)continue;
+    furnitureFaces(p,view,depth).forEach(f=>{polygon(f.poly,f.fill,f.fill);hits.push({id:p.id,poly:f.poly});});
+  }
+  if(!topView){
+    for(const i of [0,1,2,3])if(!backWalls.includes(i))wallPanel(i,true);
+    ctx.save();
+    ctx.beginPath();
+    const ceiling=corners.map(([x,,z])=>[x,r.h,z]);
+    for(let i=0;i<ceiling.length;i++)line(ceiling[i],ceiling[(i+1)%ceiling.length]);
+    ctx.strokeStyle='#5c6456';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.setLineDash([1,5]);ctx.stroke();
+    ctx.restore();
+  }
+  for(const a of openings)if(topView||!backWalls.includes(a.wall))opening(a);
+  for(const a of state.additions){
+    if(isOpening(a)||!additionFits(a))continue;
+    const y=r.h-a.drop,color=additionTypes[a.type].color,[x,z]=view([a.x,y,a.z]);
+    if(!topView&&a.drop){
+      ctx.beginPath();line([a.x,r.h,a.z],[a.x,y,a.z]);ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.stroke();
+    }
+    const radius=Math.max(3,a.w*scale/2);
+    const radiusY=topView?radius:Math.max(2,radius*tilt);
+    ctx.beginPath();ctx.ellipse(x,z,radius,radiusY,0,0,Math.PI*2);
+    hits.push({addition:a,poly:[[x-radius-3,z-radiusY-3],[x+radius+3,z-radiusY-3],[x+radius+3,z+radiusY+3],[x-radius-3,z+radiusY+3]]});
+    ctx.fillStyle='#ffe7a3';ctx.fill();
+    ctx.strokeStyle=color;ctx.lineWidth=a.id===selectedAddition?2.5:1.5;ctx.stroke();
+  }
+}
+const furnitureMeshes=new Map();
+function furnitureMesh(p){
+  const key=JSON.stringify([p.type,p.sku,p.color]);
+  if(furnitureMeshes.has(key))return furnitureMeshes.get(key);
+  const parts=[];
+  function part(x,y,z,w,h,d,color){
+    const end=[x+w,y+h,z+d].map(n=>Number(n.toFixed(6)));
+    parts.push({start:[x,y,z],end,color});
+  }
+  function legs(top){for(const x of [0,.89])for(const z of [0,.89])part(x,0,z,.11,top,.11,'#694f3d');}
+  if(['Sofa','Armchair'].includes(p.type)){
+    legs(.18);part(0,.17,0,1,.31,1,p.color);part(0,.42,0,1,.58,.22,p.color);
+    for(const x of [0,.84])part(x,.47,.22,.16,.27,.78,p.color);
+    part(.16,.47,.22,.68,.1,.78,p.color);
+  }else if(p.type==='Bed'){
+    legs(.15);part(0,.12,0,1,.18,1,p.color);part(0,.3,.09,1,.17,.91,'#e5ddcf');part(0,.47,.36,1,.04,.64,p.color);
+    part(0,.27,0,1,.73,.09,p.color);for(const x of [.07,.54])part(x,.47,.12,.39,.09,.22,'#f7f1e7');
+  }else if(['Desk','Coffee table'].includes(p.type)){
+    legs(.89);part(0,.89,0,1,.11,1,p.color);
+    if(p.sku==='401.042.94')part(.06,.35,.06,.88,.06,.88,p.color);
+    if(p.sku==='102.447.43')part(.68,0,0,.32,.89,1,p.color);
+  }else if(p.sku==='206.316.39'){
+    for(const x of [0,.47,.94])part(x,0,0,.06,1,1,p.color);
+    for(const y of [0,.47,.94])part(0,y,0,1,.06,1,p.color);
+  }else if(p.type==='Bookcase'){
+    part(0,0,0,1,1,.11,p.color);for(const x of [0,.94])part(x,0,.11,.06,1,.89,p.color);
+    for(const y of [0,.24,.48,.72,.95])part(.06,y,.11,.88,.05,.89,p.color);
+  }else part(0,0,0,1,1,1,p.color);
+  // Split at each join and emit only the exterior of the combined parts.
+  const axes=[0,1,2].map(axis=>[...new Set(parts.flatMap(p=>[p.start[axis],p.end[axis]]))].sort((a,b)=>a-b));
+  const [xs,ys,zs]=axes;
+  const cells=xs.slice(1).map((x,i)=>ys.slice(1).map((y,j)=>zs.slice(1).map((z,k)=>{
+    const mid=[(x+xs[i])/2,(y+ys[j])/2,(z+zs[k])/2];
+    return parts.findLast(p=>mid.every((v,axis)=>v>=p.start[axis]&&v<p.end[axis]))?.color;
+  })));
+  const mesh=[];
+  const sides=[
+    [0,0,-1,[0,1,5,4],.72],
+    [1,0,0,[1,2,6,5],.85],
+    [0,0,1,[2,3,7,6],.9],
+    [-1,0,0,[3,0,4,7],.78],
+    [0,1,0,[4,5,6,7],1.13]
+  ];
+  cells.forEach((column,i)=>column.forEach((row,j)=>row.forEach((color,k)=>{
+    if(!color)return;
+    const x=xs[i],y=ys[j],z=zs[k],X=xs[i+1],Y=ys[j+1],Z=zs[k+1];
+    const points=[[x,y,z],[X,y,z],[X,y,Z],[x,y,Z],[x,Y,z],[X,Y,z],[X,Y,Z],[x,Y,Z]];
+    for(const [dx,dy,dz,indices,shade] of sides){
+      if(cells[i+dx]?.[j+dy]?.[k+dz])continue;
+      const rgb=[1,3,5].map(n=>Math.min(255,Math.round(parseInt(color.slice(n,n+2),16)*shade)));
+      mesh.push({points:indices.map(n=>points[n]),fill:'rgb('+rgb.join(',')+')'});
+    }
+  })));
+  furnitureMeshes.set(key,mesh);
+  return mesh;
+}
+function furnitureFaces(p,view,depth){
+  const faces=[];
+  const t=p.a*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
+  for(const {points,fill} of furnitureMesh(p)){
+    const vertices=points.map(([u,y,v])=>{
+      const x=(u-.5)*p.w,z=(v-.5)*p.d;
+      return [p.x+x*c-z*s,y*p.h,p.z+x*s+z*c];
+    });
+    const poly=vertices.map(view),[a,b,d]=poly;
+    if((b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])<=0)continue;
+    faces.push({poly,fill,depth:vertices.reduce((sum,q)=>sum+depth(q),0)/4});
+  }
+  return faces.sort((a,b)=>a.depth-b.depth);
+}
+function contains(poly,x,y){
+  return poly.reduce((inside,[a,b],i)=>{
+    const [c,d]=poly[(i+1)%poly.length];
+    return ((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)?!inside:inside;
+  },false);
+}
+const roomMap=el('roomMap'),mapPieces=el('mapPieces'),mapNodes=new Map();
+const sceneTooltip=el('sceneTooltip'),mapTooltip=el('mapTooltip');
+function drawMap(bad){
+  const {w,d}=state.room,scale=Math.min(220/w,136/d);
+  const left=(240-w*scale)/2,top=(156-d*scale)/2;
+  const floor=el('mapFloor');
+  for(const [key,value] of Object.entries({x:left,y:top,width:w*scale,height:d*scale}))floor.setAttribute(key,value);
+  const ids=new Set(state.items.map(p=>p.id));
+  for(const [id,shape] of mapNodes){
+    if(ids.has(id))continue;
+    shape.remove();mapNodes.delete(id);
+    mapTooltip.hidden=true;
+  }
+  for(const p of state.items){
+    let shape=mapNodes.get(p.id);
+    if(!shape){
+      shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+      shape.dataset.id=p.id;shape.setAttribute('tabindex','0');shape.setAttribute('role','button');
+      mapNodes.set(p.id,shape);mapPieces.append(shape);
+    }
+    shape.setAttribute('points',footprint(p).map(([x,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
+    shape.setAttribute('fill',p.color);
+    shape.setAttribute('stroke',bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':'#5e5144');
+    shape.setAttribute('aria-label',p.name);
+    shape.setAttribute('aria-pressed',String(p.id===selected));
+  }
+  const features=el('mapAdditions');features.replaceChildren();
+  for(const a of state.additions){
+    if(!additionFits(a))continue;
+    const opening=isOpening(a);
+    const glyph=document.createElementNS('http://www.w3.org/2000/svg',opening?'line':'circle');
+    glyph.setAttribute('stroke',additionTypes[a.type].color);
+    glyph.setAttribute('stroke-width',opening?3:1.5);
+    if(opening){
+      const [x1,,z1]=wallPoint(a.wall,a.offset,0),[x2,,z2]=wallPoint(a.wall,a.offset+a.w,0);
+      for(const [key,value] of Object.entries({x1:left+x1*scale,y1:top+z1*scale,x2:left+x2*scale,y2:top+z2*scale}))glyph.setAttribute(key,value);
+    }else{
+      glyph.setAttribute('cx',left+a.x*scale);glyph.setAttribute('cy',top+a.z*scale);
+      glyph.setAttribute('r',Math.max(2,a.w*scale/2));glyph.setAttribute('fill','#ffe7a3');
+    }
+    features.append(glyph);
+  }
+}
+function showPieceName(tooltip,p,clientX,clientY){
+  if(!p){tooltip.hidden=true;return;}
+  const product=ikeaProducts.find(item=>item.sku===p.sku);
+  const type=product?product.description.split(' · ')[0]:p.type;
+  const name=product&&p.name===product.name+' '+type?product.name:p.name;
+  tooltip.firstElementChild.textContent=name;
+  tooltip.lastElementChild.textContent=type;
+  tooltip.hidden=false;
+  const box=tooltip.parentElement.getBoundingClientRect();
+  tooltip.style.left=Math.max(4,Math.min(clientX-box.left+10,box.width-tooltip.offsetWidth-4))+'px';
+  tooltip.style.top=Math.max(4,Math.min(clientY-box.top+12,box.height-tooltip.offsetHeight-4))+'px';
+}
+const mapItem=target=>state.items.find(p=>p.id===target.dataset?.id);
+roomMap.onpointermove=e=>showPieceName(mapTooltip,mapItem(e.target),e.clientX,e.clientY);
+roomMap.onpointerleave=roomMap.onfocusout=()=>{mapTooltip.hidden=true;};
+roomMap.onfocusin=e=>{
+  const box=e.target.getBoundingClientRect();
+  showPieceName(mapTooltip,mapItem(e.target),box.left+box.width/2,box.top+box.height/2);
+};
+function selectMapItem(target){
+  const p=mapItem(target);if(!p)return;
+  selected=p.id;refresh();el('editDetails').open=true;
+}
+roomMap.onclick=e=>selectMapItem(e.target);
+roomMap.onkeydown=e=>{
+  if(e.key!=='Enter'&&e.key!==' ')return;
+  e.preventDefault();selectMapItem(e.target);
+};
+function sceneHit(x,y){
+  for(let i=hits.length-1;i>=0;i--)if(contains(hits[i].poly,x,y))return hits[i];
+}
+function clamp(value,min,max){return Math.max(min,Math.min(max,value));}
+function snapToWallEnd(offset,max){
+  if(offset<=Math.min(4,max/2))return 0;
+  if(offset>=max-Math.min(4,max/2))return max;
+  return offset;
+}
+function wallAxes(wall){
+  const [x,y]=sceneView(wallPoint(wall,0,0));
+  const [ax,ay]=sceneView(wallPoint(wall,1,0));
+  const [,up]=sceneView(wallPoint(wall,0,1));
+  return {x,y,dx:ax-x,dy:ay-y,rise:up-y};
+}
+function wallCoordinates(axes,x,y,fallback){
+  const {dx,dy,rise}=axes;
+  const distance=Math.abs(dx)<Math.abs(rise)*.08?fallback:(x-axes.x)/dx;
+  return [distance,(y-axes.y-distance*dy)/rise];
+}
+function perimeterStarts(){
+  const {w,d}=state.room;
+  return [0,w,w+d,2*w+d,2*(w+d)];
+}
+function openingCenter(a){
+  const starts=perimeterStarts(),center=a.offset+a.w/2;
+  return starts[a.wall]+(a.wall<2?center:wallLength(a.wall)-center);
+}
+function wrappedOpening(a,position,sill){
+  const starts=perimeterStarts(),length=starts[4];
+  const first=((position-a.w/2)%length+length)%length,last=first+a.w;
+  const visible=[];
+  for(let interval=0;interval<8;interval++){
+    const wall=interval%4,lap=interval>=4?length:0;
+    const base=starts[wall]+lap,lo=Math.max(first,base),hi=Math.min(last,starts[wall+1]+lap);
+    if(hi-lo<.001)continue;
+    const w=hi-lo,offset=wall<2?lo-base:wallLength(wall)-(hi-base);
+    visible.push({...a,wall,w,offset:Math.max(0,offset),sill});
+  }
+  return visible;
+}
+let openingFrame=0,settlingOpening;
+function animateOpening(active){
+  if(openingFrame)return;
+  openingFrame=requestAnimationFrame(now=>{
+    openingFrame=0;
+    if((drag!==active&&settlingOpening!==active)||!active.preview)return;
+    const p=active.preview;
+    const elapsed=p.lastFrame===undefined?16.7:clamp(now-p.lastFrame,1,32);
+    p.lastFrame=now;
+    const blend=1-Math.exp(-elapsed/48);
+    const step=Math.max(1,active.addition.w*.25*elapsed/16.7);
+    p.position+=clamp((p.target-p.position)*blend,-step,step);
+    p.sill+=(active.addition.sill-p.sill)*blend;
+    if(Math.abs(p.target-p.position)<.15&&Math.abs(active.addition.sill-p.sill)<.15){
+      active.preview=null;
+      if(settlingOpening===active)settlingOpening=undefined;
+    }else animateOpening(active);
+    redraw();
+  });
+}
+function moveOpeningIn3D(drag,x,y,release=false){
+  const {addition:a,grab}=drag,h=state.room.h;
+  const previousWall=a.wall,previousCenter=openingCenter(a),previousSill=a.sill;
+  function placement(wall){
+    const axes=wallAxes(wall),max=wallLength(wall)-a.w;
+    const [distance,height]=wallCoordinates(axes,x,y,a.offset+grab.along);
+    const raw=distance-grab.along;
+    const heightMax=h-a.h;
+    const candidates=[[clamp(raw,0,max),clamp(height-grab.up,0,heightMax)]];
+    for(const offset of [0,max]){
+      const [,py]=sceneView(wallPoint(wall,offset+grab.along,grab.up));
+      candidates.push([offset,clamp((y-py)/axes.rise,0,heightMax)]);
+    }
+    const lengthSquared=axes.dx**2+axes.dy**2;
+    for(const sill of [0,heightMax]){
+      const [px,py]=sceneView(wallPoint(wall,grab.along,sill+grab.up));
+      const offset=((x-px)*axes.dx+(y-py)*axes.dy)/lengthSquared;
+      candidates.push([clamp(offset,0,max),sill]);
+    }
+    let best={score:Infinity};
+    for(const [offset,sill] of candidates){
+      const [px,py]=sceneView(wallPoint(wall,offset+grab.along,sill+grab.up));
+      const score=Math.hypot(x-px,y-py);
+      if(score<best.score)best={offset,sill,score};
+    }
+    return {...best,wall,raw,max,axes};
+  }
+  let next=placement(a.wall);
+  // Switch only at the shared corner and favor the current wall by a few pixels.
+  if(release){
+    for(let wall=0;wall<4;wall++){
+      if(wall===a.wall||wallLength(wall)<a.w)continue;
+      const candidate=placement(wall);
+      if(candidate.score<next.score-.5)next=candidate;
+    }
+  }else if(next.raw<0||next.raw>next.max){
+    const corner=wallPoint(a.wall,next.raw<0?0:wallLength(a.wall),0);
+    // Wall coordinates run left-to-right or back-to-front, independent of wall winding.
+    const shared=[(a.wall+1)%4,(a.wall+3)%4].find(wall=>
+      [0,wallLength(wall)].some(end=>wallPoint(wall,end,0).every((v,i)=>v===corner[i])));
+    if(shared!==undefined&&wallLength(shared)>=a.w){
+      const candidate=placement(shared);
+      if(Math.abs(candidate.axes.dx)>=Math.abs(candidate.axes.rise)*.08&&candidate.score+1.5<next.score)next=candidate;
+    }
+  }
+  a.wall=next.wall;a.offset=next.offset;a.sill=next.sill;
+  if(previousWall===a.wall&&!drag.preview&&!release)return;
+  const p=drag.preview??={position:previousCenter,sill:previousSill};
+  const perimeter=perimeterStarts()[4],target=openingCenter(a);
+  p.target=target+Math.round((p.position-target)/perimeter)*perimeter;
+  animateOpening(drag);
+}
+function moveAddition(drag,x,y){
+  const {addition:a,original,start}=drag,{w,d}=state.room;
+  if(drag.grab){moveOpeningIn3D(drag,x,y);return;}
+  const [worldX,worldZ]=projection(x,y);
+  if(isOpening(a)){
+    const walls=[Math.abs(worldZ),Math.abs(w-worldX),Math.abs(d-worldZ),Math.abs(worldX)];
+    const wall=walls.reduce((best,distance,i)=>wallLength(i)>=a.w&&distance<walls[best]?i:best,a.wall);
+    const axis=wall%2?1:0,world=[worldX,worldZ][axis];
+    const offset=wall===original.wall?original.offset+world-start[axis]:world-a.w/2;
+    a.wall=wall;a.offset=snapToWallEnd(clamp(offset,0,wallLength(wall)-a.w),wallLength(wall)-a.w);
+  }else{
+    const radius=a.w/2;
+    a.x=clamp(original.x+worldX-start[0],radius,w-radius);
+    a.z=clamp(original.z+worldZ-start[1],radius,d-radius);
+  }
+}
+let drag;
+canvas.onpointerleave=()=>{sceneTooltip.hidden=true;};
+canvas.onpointerdown=e=>{
+  if(drag||!projection||(e.button!==0&&e.button!==2))return;
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const hit=e.button===0?sceneHit(x,y):undefined;
+  const p=state.items.find(item=>item.id===hit?.id);
+  const addition=hit?.addition&&state.additions.find(item=>item.id===hit.addition.id);
+  if(addition&&settlingOpening){
+    cancelAnimationFrame(openingFrame);openingFrame=0;settlingOpening=undefined;
+  }
+  const orbit=!topView&&(e.button===2||(e.pointerType==='touch'&&!hit));
+  if(!p&&!addition&&!orbit)return;
+  sceneTooltip.hidden=true;
+  drag={pointer:e.pointerId,p,addition,x,y,start:projection(x,y),px:p?.x,pz:p?.z,angle};
+  if(addition){
+    drag.original={...addition};
+    if(!topView&&isOpening(addition)){
+      const [distance,height]=wallCoordinates(wallAxes(addition.wall),x,y,addition.offset+addition.w/2);
+      drag.grab={along:clamp(distance-addition.offset,0,addition.w),up:clamp(height-addition.sill,0,addition.h)};
+    }
+  }
+  canvas.setPointerCapture(e.pointerId);
+  if(p){selected=p.id;refresh();}
+  if(addition){selectedAddition=addition.id;renderAdditions();redraw();}
+};
+canvas.onpointermove=e=>{
+  const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(!drag){
+    const hit=sceneHit(x,y),addition=hit?.addition;
+    const p=addition?{name:additionTypes[addition.type].label,type:isOpening(addition)?wallLabels[addition.wall]:'Ceiling'}:state.items.find(item=>item.id===hit?.id);
+    showPieceName(sceneTooltip,p,e.clientX,e.clientY);return;
+  }
+  if(drag.pointer!==e.pointerId)return;
+  if(drag.addition){
+    if(!drag.moved&&Math.hypot(x-drag.x,y-drag.y)<3)return;
+    drag.moved=true;moveAddition(drag,x,y);
+  }else if(drag.p){
+    const [u,v]=projection(x,y);
+    drag.p.x=clamp(drag.px+u-drag.start[0],-100000,100000);
+    drag.p.z=clamp(drag.pz+v-drag.start[1],-100000,100000);
+  }else angle=drag.angle+(x-drag.x)/140;
+  redraw();
+};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(drag?.pointer!==e.pointerId)return;
+  if(e.type==='pointerup'&&drag.moved&&drag.grab){
+    const box=canvas.getBoundingClientRect();
+    moveOpeningIn3D(drag,e.clientX-box.left,e.clientY-box.top,true);
+    settlingOpening=drag.preview?drag:undefined;
+  }
+  if(drag.preview&&settlingOpening!==drag&&openingFrame){
+    cancelAnimationFrame(openingFrame);openingFrame=0;
+  }
+  if(drag.p||drag.moved)save();
+  drag=null;refresh();
+};
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.addEventListener('wheel',e=>{
+  if(e.ctrlKey||!e.deltaY)return;
+  e.preventDefault();
+  if(drag)return;
+  const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+  const steps=Math.max(-3,Math.min(3,-e.deltaY*unit/100));
+  zoomBy(steps);
+},{passive:false});
+function paintPreview(canvas,product){
+  const [w,d,h]=product.inches;
+  const p={w,d,h,x:0,z:0,a:0,type:product.type,color:product.color,sku:product.sku};
+  const g=canvas.getContext('2d'), angle=-.55, c=Math.cos(angle),s=Math.sin(angle);
+  const width=c*w-s*d,height=.57*(-s*w+c*d)+.82*h;
+  const scale=Math.min(205/width,130/height);
+  const view=([x,y,z])=>[120+scale*(c*x-s*z),76+scale*(.57*(s*x+c*z)-.82*(y-h/2))];
+  const depth=([x,y,z])=>.82*(s*x+c*z)+.57*y;
+  for(const {poly,fill} of furnitureFaces(p,view,depth)){
+    g.beginPath();poly.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
+    g.fillStyle=fill;g.fill();g.strokeStyle=fill;g.stroke();
+  }
+}
+const furnitureCategories=[
+  {name:'Beds',choice:'a bed',slug:'beds',types:['Bed']},
+  {name:'Tables & desks',choice:'a table or desk',slug:'tables-and-desks',types:['Coffee table','Desk']},
+  {name:'Couches',choice:'a couch',slug:'couches',types:['Sofa']},
+  {name:'Chairs',choice:'a chair',slug:'chairs',types:['Armchair']},
+  {name:'Shelves',choice:'a shelf',slug:'shelves',types:['Bookcase']}
+];
+const category=furnitureCategories.find(entry=>entry.slug===document.body.dataset.category);
+function setupPicker(){
+  if(category){
+    el('pickerTitle').textContent=category.name;
+    el('pickerBack').hidden=false;
+    el('pickerNote').hidden=false;
+    el('pickerSearch').hidden=false;
+    el('productSearch').oninput=renderProducts;
+    el('categoryList').hidden=true;
+    return;
+  }
+  for(const entry of furnitureCategories){
+    const row=document.createElement('li'),link=document.createElement('a'),plus=document.createElement('span');
+    link.className='category-link';link.href=entry.slug+'/';
+    plus.textContent='+';plus.setAttribute('aria-hidden','true');
+    link.append(plus,'Choose '+entry.choice);row.append(link);el('categoryList').append(row);
+  }
+}
+let displayedCatalogKey;
+function renderProducts(){
+  if(!category)return;
+  const query=el('productSearch').value.trim().toLowerCase();
+  const key=JSON.stringify([state.unit,query]);
+  if(displayedCatalogKey===key)return;
+  displayedCatalogKey=key;
+  const products=ikeaProducts.filter(product=>{
+    const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
+    return category.types.includes(product.type)&&query.split(/\s+/).every(word=>label.includes(word));
+  });
+  el('productCount').textContent=products.length?products.length+(products.length===1?' item':' items')+' · W × D × H':'No items match your search.';
+  el('products').replaceChildren(...products.map(productCard));
+}
+function productCard(product){
+  const card=document.createElement('article');card.className='product';
+  const preview=document.createElement('canvas');preview.width=240;preview.height=152;
+  preview.setAttribute('aria-hidden','true');paintPreview(preview,product);card.append(preview);
+  const name=document.createElement('strong');name.className='product-title';name.textContent=product.name;
+  const desc=document.createElement('small');desc.textContent=product.description;
+  const dimensions=document.createElement('small');
+  dimensions.textContent=product.inches.map(v=>display(v*2.54)).join(' × ')+' '+state.unit;
+  const actions=document.createElement('div');actions.className='product-actions';
+  const link=document.createElement('a');link.href=ikeaUrl(product);link.target='_blank';link.rel='noopener noreferrer';
+  link.textContent='IKEA photos ↗';link.setAttribute('aria-label','See '+product.name+' product photos on IKEA');
+  const addButton=button('Add',()=>add(product.type,product),'primary');
+  addButton.setAttribute('aria-label','Add '+product.name+' to room');
+  actions.append(link,addButton);card.append(name,desc,dimensions,actions);return card;
+}
+setupPicker();
+el('addDoor').onclick=()=>addRoomFeature('door');
+el('addWindow').onclick=()=>addRoomFeature('window');
+el('addLight').onclick=()=>addRoomFeature(el('lightType').value);
+el('units').onchange=e=>{state.unit=e.target.value;save();refresh();};
+function mode(top){sceneTooltip.hidden=true;topView=top;el('top').setAttribute('aria-pressed',String(top));el('perspective').setAttribute('aria-pressed',String(!top));redraw();}
+el('top').onclick=()=>mode(true);el('perspective').onclick=()=>mode(false);
+el('left').onclick=()=>{angle-=Math.PI/8;mode(false);};el('right').onclick=()=>{angle+=Math.PI/8;mode(false);};
+function zoomBy(steps){
+  zoom=Math.max(.35,Math.min(4,zoom*1.2**steps));
+  sceneTooltip.hidden=true;
+  redraw();
+}
+el('minus').onclick=()=>zoomBy(-1);el('plus').onclick=()=>zoomBy(1);
+el('export').onclick=()=>{
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+  a.href=url;a.download='roomform-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+el('import').onclick=()=>el('file').click();
+el('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    if(file.size>1000000)throw Error('File too large');
+    const loaded=validate(JSON.parse(await file.text()));state=loaded;selected=state.items[0]?.id;save();refresh();
+  }catch{el('status').textContent='Could not open this file. Choose a valid Roomform layout.';}
+  e.target.value='';
+};
+new ResizeObserver(redraw).observe(canvas);refresh();
