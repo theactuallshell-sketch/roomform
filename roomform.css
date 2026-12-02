@@ -103,3 +103,6 @@
 .rating-stars button{padding:0;width:29px;height:32px;background:transparent;border:0;box-shadow:none;color:#96958f;font:25px/1 system-ui,sans-serif;cursor:pointer}
 .rating-stars button.is-filled{color:#d89b00}
 .rating-stars button:focus-visible{outline:2px solid var(--brand-green);outline-offset:1px}
+
+.roomform-home{color:inherit;text-decoration:none}
+.roomform-home:focus-visible{outline:2px solid var(--brand-green);outline-offset:4px}
