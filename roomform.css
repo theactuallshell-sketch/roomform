@@ -83,3 +83,10 @@
 .browse-filters .catalog-option-filter{position:relative;margin-top:26px;overflow:visible}
 .browse-filters .catalog-option-filter::before{content:"";position:absolute;inset:-24px 0 auto;border-top:1px solid #dcddd7;pointer-events:none}
 
+
+.filter-more{margin-top:5px}
+.filter-more summary{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:3px;background:var(--brand-green);color:#fff;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;list-style:none}
+.filter-more summary::-webkit-details-marker{display:none}
+.filter-more summary::after{content:"▾"}
+.filter-more[open] summary::after{content:"▴"}
+.filter-more summary:focus-visible{outline:2px solid #394e35;outline-offset:2px}
