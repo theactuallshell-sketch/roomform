@@ -16,13 +16,13 @@ const catalog = {
   'Custom piece':[80,60,75,'#85938b']
 };
 const ikeaProducts = [
-  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', manufacturer:'IKEA', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
-  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', manufacturer:'IKEA', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
-  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
+  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', manufacturer:'IKEA', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', price:349, rating:3.9, inches:[70.875,34.625,26], color:'#858787'},
+  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', manufacturer:'IKEA', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', price:199, rating:4.5, inches:[24.75,29.5,26.75], color:'#697c4d'},
+  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', price:29.99, rating:4.5, inches:[35.375,21.625,17.75], color:'#554b41'},
   {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', price:234, rating:3.9, inches:[66.125,83.125,39.375], color:'#dcd6c9'},
-  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', manufacturer:'IKEA', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
-  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
-  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
+  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', manufacturer:'IKEA', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', price:109.99, rating:4.5, inches:[41.375,19.625,29.5], color:'#51463d'},
+  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', price:65, rating:4.5, inches:[31.5,11,79.5], color:'#ddd8ce'},
+  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', price:49.99, rating:4.7, inches:[30.125,15.375,30.125], color:'#e1dbcf'}
 ];
 const ikeaUrl = product => 'https://www.ikea.com/us/en/p/'+product.slug+'/';
 function piece(type,x,z,id=crypto.randomUUID()){
@@ -903,9 +903,10 @@ function setupOptionFilter(title,values,matches,render){
   };
 }
 const bedPriceMax=1199;
-const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
 const formatPrice=value=>dollars.format(value);
-function setupPriceFilter(render){
+function setupPriceFilter(maxPrice,render){
+  const maxCents=Math.round(maxPrice*100);
   const section=document.createElement('details');section.className='price-filter';section.open=true;
   const title=document.createElement('summary');title.textContent='Price';
   const band=document.createElement('div');band.className='price-band';
@@ -914,17 +915,17 @@ function setupPriceFilter(render){
   const slider=document.createElement('div');slider.className='price-slider';
   const handles=['Minimum price','Maximum price'].map((label,index)=>{
     const input=document.createElement('input');
-    input.type='range';input.min='0';input.max=String(bedPriceMax);input.step='1';
-    input.value=index?String(bedPriceMax):'0';input.setAttribute('aria-label',label);
+    input.type='range';input.min='0';input.max=String(maxCents);input.step='1';
+    input.value=index?String(maxCents):'0';input.setAttribute('aria-label',label);
     slider.append(input);return input;
   });
   const [low,high]=handles;
   function update(){
     const min=Number(low.value),max=Number(high.value);
-    minLabel.textContent=formatPrice(min);maxLabel.textContent=formatPrice(max);
-    low.setAttribute('aria-valuetext',formatPrice(min));high.setAttribute('aria-valuetext',formatPrice(max));
-    slider.style.setProperty('--low',min/bedPriceMax*100+'%');
-    slider.style.setProperty('--high',max/bedPriceMax*100+'%');
+    minLabel.textContent=formatPrice(min/100);maxLabel.textContent=formatPrice(max/100);
+    low.setAttribute('aria-valuetext',formatPrice(min/100));high.setAttribute('aria-valuetext',formatPrice(max/100));
+    slider.style.setProperty('--low',min/maxCents*100+'%');
+    slider.style.setProperty('--high',max/maxCents*100+'%');
   }
   function change(handle,value){
     handle.value=String(handle===low?Math.min(value,Number(high.value)-1):Math.max(value,Number(low.value)+1));
@@ -934,28 +935,30 @@ function setupPriceFilter(render){
   slider.addEventListener('pointerdown',event=>{
     if(event.target!==slider||event.button!==0)return;
     const box=slider.getBoundingClientRect();
-    const value=Math.round(clamp((event.clientX-box.left-7)/(box.width-14),0,1)*bedPriceMax);
+    const value=Math.round(clamp((event.clientX-box.left-7)/(box.width-14),0,1)*maxCents);
     const handle=Math.abs(value-Number(low.value))<Math.abs(value-Number(high.value))?low:high;
     handle.focus();change(handle,value);
   });
   section.append(title,band,slider);el('clearFilters').before(section);update();
   return {
-    matches:product=>(Number(low.value)===0&&Number(high.value)===bedPriceMax)||(Number(low.value)<=product.price&&product.price<=Number(high.value)),
-    reset(){low.value='0';high.value=String(bedPriceMax);update();}
+    matches:product=>(Number(low.value)===0&&Number(high.value)===maxCents)||(Number(low.value)<=Math.round(product.price*100)&&Math.round(product.price*100)<=Number(high.value)),
+    reset(){low.value='0';high.value=String(maxCents);update();}
   };
 }
 function setupCatalog(){
   el('catalogTitle').textContent=category.name;
   const search=el('productSearch');
-  const priceFilter=category.slug==='beds'?setupPriceFilter(renderCatalog):null;
-  const ratingFilter=category.slug==='beds'?setupRatingFilter(renderCatalog):null;
+  const categoryProducts=ikeaProducts.filter(product=>category.types.includes(product.type));
+  const maxPrice=category.slug==='beds'?bedPriceMax:Math.max(0,...categoryProducts.map(product=>product.price??0));
+  const priceFilter=maxPrice>0?setupPriceFilter(maxPrice,renderCatalog):null;
+  const ratingFilter=setupRatingFilter(renderCatalog);
   const categoryFilter=setupCategoryFilter(renderCatalog);
   const materialsFilter=setupOptionFilter('Materials',commonMaterials,(product,value)=>product.materials.includes(value),renderCatalog);
   const manufacturerFilter=setupOptionFilter('Manufacturer',manufacturers,(product,value)=>product.manufacturer===value,renderCatalog);
   function renderCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
-    const products=ikeaProducts.filter(product=>{
-      if(!category.types.includes(product.type)||!categoryFilter.matches(product)||!materialsFilter.matches(product)||!manufacturerFilter.matches(product)||(priceFilter&&!priceFilter.matches(product))||(ratingFilter&&!ratingFilter.matches(product)))return false;
+    const products=categoryProducts.filter(product=>{
+      if(!categoryFilter.matches(product)||!materialsFilter.matches(product)||!manufacturerFilter.matches(product)||(priceFilter&&!priceFilter.matches(product))||!ratingFilter.matches(product))return false;
       const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
       return words.every(word=>label.includes(word));
     });
@@ -965,7 +968,7 @@ function setupCatalog(){
   }
   search.addEventListener('input',renderCatalog);
   el('clearFilters').onclick=()=>{
-    search.value='';categoryFilter.reset();materialsFilter.reset();manufacturerFilter.reset();priceFilter?.reset();ratingFilter?.reset();
+    search.value='';categoryFilter.reset();materialsFilter.reset();manufacturerFilter.reset();priceFilter?.reset();ratingFilter.reset();
     renderCatalog();search.focus();
   };
   renderCatalog();
