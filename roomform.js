@@ -525,6 +525,15 @@ function drawMap(bad){
       glyph.setAttribute('r',Math.max(2,a.w*scale/2));glyph.setAttribute('fill','#ffe7a3');
     }
     features.append(glyph);
+    if(opening){
+      const target=glyph.cloneNode();
+      target.dataset.openingId=a.id;
+      target.setAttribute('stroke','transparent');
+      target.setAttribute('stroke-width','12');
+      target.setAttribute('pointer-events','stroke');
+      target.style.pointerEvents='stroke';
+      features.append(target);
+    }
   }
 }
 function showPieceName(tooltip,p,clientX,clientY){
@@ -541,7 +550,12 @@ function showPieceName(tooltip,p,clientX,clientY){
 }
 const mapItem=target=>state.items.find(p=>p.id===target.dataset?.id);
 if(!category){
-roomMap.onpointermove=e=>showPieceName(mapTooltip,mapItem(e.target),e.clientX,e.clientY);
+roomMap.onpointermove=e=>{
+  const id=e.target.dataset?.openingId;
+  const opening=id&&state.additions.find(a=>a.id===id);
+  const item=opening?{name:additionTypes[opening.type].label,type:wallLabels[opening.wall]}:mapItem(e.target);
+  showPieceName(mapTooltip,item,e.clientX,e.clientY);
+};
 roomMap.onpointerleave=roomMap.onfocusout=()=>{mapTooltip.hidden=true;};
 roomMap.onfocusin=e=>{
   const box=e.target.getBoundingClientRect();
