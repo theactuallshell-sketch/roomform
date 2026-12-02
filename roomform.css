@@ -64,3 +64,17 @@
 .catalog-option-filter legend{padding:0;margin-bottom:4px;font-weight:600;font-size:13px}
 .catalog-option-filter label{display:flex;align-items:center;gap:6px;margin:0;padding:2px 0;line-height:16px;cursor:pointer}
 .fit-filter{gap:6px}
+
+.price-filter{margin:12px 0 10px}
+.price-filter summary{display:flex;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:600;list-style:none}
+.price-filter summary::-webkit-details-marker{display:none}
+.price-filter summary::after{content:"+"}.price-filter[open] summary::after{content:"−"}
+.price-band{display:flex;justify-content:space-between;margin:8px 0 2px;color:#425e3b;font-variant-numeric:tabular-nums;font-size:12px}
+.price-slider{position:relative;height:22px;cursor:pointer}
+.price-slider::before{content:"";position:absolute;inset:9px 7px auto;height:4px;border-radius:4px;background:linear-gradient(to right,#d6dbd0 var(--low),var(--brand-green) var(--low),var(--brand-green) var(--high),#d6dbd0 var(--high));pointer-events:none}
+.price-slider input{appearance:none;position:absolute;inset:0;width:100%;height:22px;padding:0;margin:0;border:0;background:transparent;pointer-events:none}
+.price-slider input:focus-visible{outline:none}
+.price-slider input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:14px;height:14px;border:0;border-radius:50%;background:var(--brand-green);cursor:grab}
+.price-slider input::-moz-range-thumb{pointer-events:auto;width:14px;height:14px;border:0;border-radius:50%;background:var(--brand-green);cursor:grab}
+.price-slider input:focus-visible::-webkit-slider-thumb{outline:2px solid #394e35;outline-offset:2px}
+.price-slider input:focus-visible::-moz-range-thumb{outline:2px solid #394e35;outline-offset:2px}
