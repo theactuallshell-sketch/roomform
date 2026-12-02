@@ -148,3 +148,6 @@
   .layout > .panel h2{margin-bottom:8px}
   .layout .addition-edit{gap:5px;margin-top:8px;padding-top:7px}
 }
+
+.addition-buttons:has(> #addDoor){grid-template-columns:repeat(2,minmax(0,1fr))}
+#addDoor,#addWindow{text-align:center}
