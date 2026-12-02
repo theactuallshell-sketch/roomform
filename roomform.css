@@ -80,8 +80,8 @@
 .price-slider input:focus-visible::-moz-range-thumb{outline:2px solid #394e35;outline-offset:2px}
 
 .browse-filters .price-filter{border-top:1px solid #dcddd7;margin-top:14px;padding-top:12px}
-.browse-filters .catalog-option-filter{position:relative;margin-top:26px;overflow:visible}
-.browse-filters .catalog-option-filter::before{content:"";position:absolute;inset:-24px 0 auto;border-top:1px solid #dcddd7;pointer-events:none}
+.browse-filters .catalog-option-filter{position:relative;margin-top:24px;overflow:visible}
+.browse-filters .catalog-option-filter::before{content:"";position:absolute;inset:-14px 0 auto;border-top:1px solid #dcddd7;pointer-events:none}
 
 
 
@@ -91,7 +91,8 @@
 .filter-more[aria-expanded=true]::after{content:"▴"}
 .filter-more:focus-visible{outline:2px solid #394e35;outline-offset:2px}
 
-.rating-filter{padding:12px 0 3px;border-top:1px solid #dcddd7;margin-bottom:10px}
+.rating-filter{padding:12px 0 0;border-top:1px solid #dcddd7}
+.browse-filters .rating-filter + .catalog-option-filter{margin-top:16px}
 .rating-filter h3{margin:0 0 4px}
 .browse-filters > label,
 .browse-filters .price-filter summary,
