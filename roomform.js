@@ -19,7 +19,7 @@ const ikeaProducts = [
   {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', manufacturer:'IKEA', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
   {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', manufacturer:'IKEA', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
   {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
-  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', price:234, inches:[66.125,83.125,39.375], color:'#dcd6c9'},
+  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', price:234, rating:3.9, inches:[66.125,83.125,39.375], color:'#dcd6c9'},
   {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', manufacturer:'IKEA', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
   {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
   {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
@@ -815,6 +815,46 @@ function catalogRow(product){
   action.setAttribute('aria-label','Add '+product.name+' to room');row.append(action);
   return row;
 }
+function setupRatingFilter(render){
+  const section=document.createElement('section');
+  section.className='rating-filter';
+  section.setAttribute('role','group');
+  section.setAttribute('aria-labelledby','rating-filter-label');
+  const label=document.createElement('h3');
+  label.id='rating-filter-label';
+  label.textContent='Rating';
+  const stars=document.createElement('div');
+  stars.className='rating-stars';
+  let minimum=0;
+  const buttons=Array.from({length:5},(_,index)=>{
+    const value=index+1;
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent='★';
+    button.setAttribute('aria-label',value+' star'+(value===1?'':'s')+' and up');
+    button.addEventListener('click',()=>{
+      minimum=minimum===value?0:value;
+      update();
+      render();
+    });
+    stars.append(button);
+    return button;
+  });
+  function update(){
+    buttons.forEach((button,index)=>{
+      button.classList.toggle('is-filled',index<minimum);
+      button.setAttribute('aria-pressed',String(index+1===minimum));
+    });
+  }
+  section.append(label,stars);
+  el('clearFilters').before(section);
+  update();
+  return {
+    matches:product=>minimum===0||product.rating>=minimum,
+    reset(){minimum=0;update();}
+  };
+}
+
 function setupCategoryFilter(render){
   const beds=category.slug==='beds';
   const productType=product=>product.description.split(' · ')[0];
@@ -908,13 +948,14 @@ function setupCatalog(){
   el('catalogTitle').textContent=category.name;
   const search=el('productSearch');
   const priceFilter=category.slug==='beds'?setupPriceFilter(renderCatalog):null;
+  const ratingFilter=category.slug==='beds'?setupRatingFilter(renderCatalog):null;
   const categoryFilter=setupCategoryFilter(renderCatalog);
   const materialsFilter=setupOptionFilter('Materials',commonMaterials,(product,value)=>product.materials.includes(value),renderCatalog);
   const manufacturerFilter=setupOptionFilter('Manufacturer',manufacturers,(product,value)=>product.manufacturer===value,renderCatalog);
   function renderCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
     const products=ikeaProducts.filter(product=>{
-      if(!category.types.includes(product.type)||!categoryFilter.matches(product)||!materialsFilter.matches(product)||!manufacturerFilter.matches(product)||(priceFilter&&!priceFilter.matches(product)))return false;
+      if(!category.types.includes(product.type)||!categoryFilter.matches(product)||!materialsFilter.matches(product)||!manufacturerFilter.matches(product)||(priceFilter&&!priceFilter.matches(product))||(ratingFilter&&!ratingFilter.matches(product)))return false;
       const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
       return words.every(word=>label.includes(word));
     });
@@ -924,7 +965,7 @@ function setupCatalog(){
   }
   search.addEventListener('input',renderCatalog);
   el('clearFilters').onclick=()=>{
-    search.value='';categoryFilter.reset();materialsFilter.reset();manufacturerFilter.reset();priceFilter?.reset();
+    search.value='';categoryFilter.reset();materialsFilter.reset();manufacturerFilter.reset();priceFilter?.reset();ratingFilter?.reset();
     renderCatalog();search.focus();
   };
   renderCatalog();
