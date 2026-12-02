@@ -7,7 +7,7 @@ const furnitureCategories=[
   {name:'Shelves',choice:'a shelf',slug:'shelves',types:['Bookcase']}
 ];
 const category=furnitureCategories.find(entry=>entry.slug===document.body.dataset.category);
-document.getElementById('app').innerHTML=category?"<header><strong>Room<span>form</span></strong></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<label class=\"fit-filter\"><input id=\"fitOnly\" type=\"checkbox\"> Fits room dimensions</label>\n<p class=\"picker-note\">Checks width, depth, and height at 0° or 90°.</p>\n<div class=\"line\"></div>\n<div id=\"sizeFilters\"></div>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Additions</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">+ Door</button><button id=\"addWindow\" type=\"button\">+ Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\" hidden><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p>\n</main>";
+document.getElementById('app').innerHTML=category?"<header><strong>Room<span>form</span></strong></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Additions</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">+ Door</button><button id=\"addWindow\" type=\"button\">+ Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\" hidden><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p>\n</main>";
 const el = id => document.getElementById(id);
 const catalog = {
   Sofa:[210,92,86,'#a77c61'], Armchair:[86,86,92,'#839274'],
@@ -16,13 +16,13 @@ const catalog = {
   'Custom piece':[80,60,75,'#85938b']
 };
 const ikeaProducts = [
-  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
-  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
-  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
-  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', price:234, inches:[66.125,83.125,39.375], color:'#dcd6c9'},
-  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
-  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
-  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
+  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', manufacturer:'IKEA', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
+  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', manufacturer:'IKEA', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
+  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
+  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', price:234, inches:[66.125,83.125,39.375], color:'#dcd6c9'},
+  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', manufacturer:'IKEA', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
+  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
+  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
 ];
 const ikeaUrl = product => 'https://www.ikea.com/us/en/p/'+product.slug+'/';
 function piece(type,x,z,id=crypto.randomUUID()){
@@ -824,6 +824,7 @@ function setupCategoryFilter(render){
     : [...new Set(ikeaProducts.filter(product=>category.types.includes(product.type)).map(productType))];
   return setupOptionFilter(beds?'Bed size':'Furniture type',options,(product,value)=>optionFor(product)===value,render);
 }
+const manufacturers=['IKEA','Ashley','Rooms To Go','Bob’s Discount','Berkshire Hathaway','Raymour & Flanigan','AFW','Havertys','City','Living Spaces','Regency'];
 const commonMaterials=['Solid wood','Plywood','Particleboard','Fiberboard','Metal','Fabric','Leather','Plastic','Glass'];
 function setupOptionFilter(title,values,matches,render){
   const options=['All',...values];
@@ -840,7 +841,7 @@ function setupOptionFilter(title,values,matches,render){
     all.checked=!sizes.some(size=>size.checked);
     render();
   });
-  el('sizeFilters').before(group);
+  el('clearFilters').before(group);
   return {
     matches:product=>all.checked||sizes.some(size=>size.checked&&matches(product,size.value)),
     reset(){for(const size of sizes)size.checked=false;all.checked=true;}
@@ -882,7 +883,7 @@ function setupPriceFilter(render){
     const handle=Math.abs(value-Number(low.value))<Math.abs(value-Number(high.value))?low:high;
     handle.focus();change(handle,value);
   });
-  section.append(title,band,slider);el('sizeFilters').before(section);update();
+  section.append(title,band,slider);el('clearFilters').before(section);update();
   return {
     matches:product=>(Number(low.value)===0&&Number(high.value)===bedPriceMax)||(Number(low.value)<=product.price&&product.price<=Number(high.value)),
     reset(){low.value='0';high.value=String(bedPriceMax);update();}
@@ -890,34 +891,25 @@ function setupPriceFilter(render){
 }
 function setupCatalog(){
   el('catalogTitle').textContent=category.name;
-  const search=el('productSearch'),fit=el('fitOnly');
+  const search=el('productSearch');
   const priceFilter=category.slug==='beds'?setupPriceFilter(renderCatalog):null;
   const categoryFilter=setupCategoryFilter(renderCatalog);
   const materialsFilter=setupOptionFilter('Materials',commonMaterials,(product,value)=>product.materials.includes(value),renderCatalog);
-  const limits=measurementLabels.map(name=>{
-    const label=document.createElement('label'),input=document.createElement('input');
-    label.append('Max '+name.toLowerCase()+' ('+state.unit+')',input);
-    input.type='number';input.min='0';input.step='any';
-    label.className='space';el('sizeFilters').append(label);return input;
-  });
+  const manufacturerFilter=setupOptionFilter('Manufacturer',manufacturers,(product,value)=>product.manufacturer===value,renderCatalog);
   function renderCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
     const products=ikeaProducts.filter(product=>{
-      if(!category.types.includes(product.type)||!categoryFilter.matches(product)||!materialsFilter.matches(product)||(priceFilter&&!priceFilter.matches(product)))return false;
+      if(!category.types.includes(product.type)||!categoryFilter.matches(product)||!materialsFilter.matches(product)||!manufacturerFilter.matches(product)||(priceFilter&&!priceFilter.matches(product)))return false;
       const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
-      const dimensions=product.inches.map(inches=>inches*2.54);
-      if(!words.every(word=>label.includes(word))||limits.some((input,i)=>input.value!==''&&dimensions[i]>input.valueAsNumber*factor()+1e-6))return false;
-      const [w,d,h]=dimensions,r=state.room;
-      return !fit.checked||h<=r.h&&((w<=r.w&&d<=r.d)||(d<=r.w&&w<=r.d));
+      return words.every(word=>label.includes(word));
     });
     el('catalogCount').textContent=products.length+(products.length===1?' item':' items');
     el('products').replaceChildren(...products.map(catalogRow));
     el('noProducts').hidden=products.length>0;
   }
-  for(const input of [search,fit,...limits])input.addEventListener('input',renderCatalog);
+  search.addEventListener('input',renderCatalog);
   el('clearFilters').onclick=()=>{
-    search.value='';fit.checked=false;categoryFilter.reset();materialsFilter.reset();priceFilter?.reset();
-    for(const input of limits)input.value='';
+    search.value='';categoryFilter.reset();materialsFilter.reset();manufacturerFilter.reset();priceFilter?.reset();
     renderCatalog();search.focus();
   };
   renderCatalog();
