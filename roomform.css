@@ -91,7 +91,7 @@
 .filter-more[aria-expanded=true]::after{content:"▴"}
 .filter-more:focus-visible{outline:2px solid #394e35;outline-offset:2px}
 
-.rating-filter{padding:12px 0;border-bottom:1px solid #dddcd6;margin-bottom:10px}
+.rating-filter{padding:12px 0;border-top:1px solid #dcddd7;margin-bottom:10px}
 .rating-filter h3{margin:0 0 4px;font-size:13px}
 .rating-stars{display:flex;gap:3px}
 .rating-stars button{padding:0;width:29px;height:32px;background:transparent;border:0;box-shadow:none;color:#96958f;font:25px/1 system-ui,sans-serif;cursor:pointer}
