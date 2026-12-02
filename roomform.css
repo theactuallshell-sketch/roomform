@@ -81,7 +81,8 @@
 
 .browse-filters .price-filter{border-top:1px solid #dcddd7;margin-top:14px;padding-top:12px}
 .browse-filters .catalog-option-filter{position:relative;margin-top:24px;overflow:visible}
-.browse-filters .catalog-option-filter::before{content:"";position:absolute;inset:-14px 0 auto;border-top:1px solid #dcddd7;pointer-events:none}
+.browse-filters .catalog-option-filter legend{position:relative;width:100%}
+.browse-filters .catalog-option-filter legend::before{content:"";position:absolute;inset:-12px 0 auto;border-top:1px solid #dcddd7;pointer-events:none}
 
 
 
