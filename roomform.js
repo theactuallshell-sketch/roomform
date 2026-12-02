@@ -826,7 +826,8 @@ function setupCategoryFilter(render){
 }
 const manufacturers=['IKEA','Ashley','Rooms To Go','Bob’s Discount','Berkshire Hathaway','Raymour & Flanigan','AFW','Havertys','City','Living Spaces','Regency'];
 const commonMaterials=['Solid wood','Plywood','Particleboard','Fiberboard','Metal','Fabric','Leather','Plastic','Glass'];
-function setupOptionFilter(title,values,matches,render,visibleCount=Infinity){
+function setupOptionFilter(title,values,matches,render){
+  const visibleCount=6;
   const options=['All',...values];
   const group=document.createElement('fieldset'),legend=document.createElement('legend');
   group.className='catalog-option-filter';legend.textContent=title;group.append(legend);
@@ -903,7 +904,7 @@ function setupCatalog(){
   const priceFilter=category.slug==='beds'?setupPriceFilter(renderCatalog):null;
   const categoryFilter=setupCategoryFilter(renderCatalog);
   const materialsFilter=setupOptionFilter('Materials',commonMaterials,(product,value)=>product.materials.includes(value),renderCatalog);
-  const manufacturerFilter=setupOptionFilter('Manufacturer',manufacturers,(product,value)=>product.manufacturer===value,renderCatalog,6);
+  const manufacturerFilter=setupOptionFilter('Manufacturer',manufacturers,(product,value)=>product.manufacturer===value,renderCatalog);
   function renderCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
     const products=ikeaProducts.filter(product=>{
