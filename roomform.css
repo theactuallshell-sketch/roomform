@@ -124,6 +124,14 @@
   .layout > .panel{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px}
   .layout > .inspector{grid-column:auto}
   .layout > .panel .line{margin-block:10px}
+  .layout .addition-edit{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .layout .addition-edit > :not(label){grid-column:1/-1}
+  .layout .addition-edit > label{min-width:0}
+  .layout .addition-edit :is(input,select){width:100%}
+  .layout #editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .layout #editor > :not(button){grid-column:1/-1}
+  .layout #editor > *{margin:0}
+
   .layout > .stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
   .layout .viewport{min-height:0}
   .layout #scene{height:100%}
