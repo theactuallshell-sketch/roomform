@@ -831,13 +831,9 @@ function setupOptionFilter(title,values,matches,render){
   const options=['All',...values];
   const group=document.createElement('fieldset'),legend=document.createElement('legend');
   group.className='catalog-option-filter';legend.textContent=title;group.append(legend);
-  const more=document.createElement('details');
-  if(options.length>visibleCount){
-    more.className='filter-more';
-    const toggle=document.createElement('summary');toggle.textContent='Show more';
-    more.append(toggle);
-    more.addEventListener('toggle',()=>{toggle.textContent=more.open?'Show less':'Show more';});
-  }
+  const more=document.createElement('div');
+  more.id='filter-options-'+title.toLowerCase().replace(/\W+/g,'-');
+  more.hidden=true;
   const checks=options.map((size,index)=>{
     const label=document.createElement('label'),input=document.createElement('input');
     input.type='checkbox';input.value=size;input.checked=index===0;
@@ -849,7 +845,17 @@ function setupOptionFilter(title,values,matches,render){
     all.checked=!sizes.some(size=>size.checked);
     render();
   });
-  if(options.length>visibleCount)group.append(more);
+  if(options.length>visibleCount){
+    const toggle=button('Show more',()=>{
+      more.hidden=!more.hidden;
+      toggle.textContent=more.hidden?'Show more':'Show less';
+      toggle.setAttribute('aria-expanded',String(!more.hidden));
+    },'filter-more');
+    toggle.type='button';
+    toggle.setAttribute('aria-controls',more.id);
+    toggle.setAttribute('aria-expanded','false');
+    group.append(more,toggle);
+  }
   el('clearFilters').before(group);
   return {
     matches:product=>all.checked||sizes.some(size=>size.checked&&matches(product,size.value)),
