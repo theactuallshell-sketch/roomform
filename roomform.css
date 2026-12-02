@@ -61,12 +61,12 @@
 .browse-filters{border:0}
 .browse-filters .line{display:none}
 .catalog-option-filter{margin:12px 0 8px;padding:0;border:0;min-inline-size:0}
-.catalog-option-filter legend{padding:0;margin-bottom:4px;font-weight:600;font-size:13px}
+.catalog-option-filter legend{padding:0;margin-bottom:4px}
 .catalog-option-filter label{display:flex;align-items:center;gap:6px;margin:0;padding:2px 0;line-height:16px;cursor:pointer}
 
 
 .price-filter{margin:12px 0 10px}
-.price-filter summary{display:flex;justify-content:space-between;cursor:pointer;font-size:13px;font-weight:600;list-style:none}
+.price-filter summary{display:flex;justify-content:space-between;cursor:pointer;list-style:none}
 .price-filter summary::-webkit-details-marker{display:none}
 .price-filter summary::after{content:"+"}.price-filter[open] summary::after{content:"−"}
 .price-band{display:flex;justify-content:space-between;margin:8px 0 2px;color:#425e3b;font-variant-numeric:tabular-nums;font-size:12px}
@@ -91,8 +91,12 @@
 .filter-more[aria-expanded=true]::after{content:"▴"}
 .filter-more:focus-visible{outline:2px solid #394e35;outline-offset:2px}
 
-.rating-filter{padding:12px 0;border-top:1px solid #dcddd7;margin-bottom:10px}
-.rating-filter h3{margin:0 0 4px;font-size:13px}
+.rating-filter{padding:12px 0 3px;border-top:1px solid #dcddd7;margin-bottom:10px}
+.rating-filter h3{margin:0 0 4px}
+.browse-filters > label,
+.browse-filters .price-filter summary,
+.browse-filters .rating-filter h3,
+.browse-filters .catalog-option-filter legend{color:#282b24;font-size:13px;font-weight:600;line-height:18px}
 .rating-stars{display:flex;gap:3px}
 .rating-stars button{padding:0;width:29px;height:32px;background:transparent;border:0;box-shadow:none;color:#96958f;font:25px/1 system-ui,sans-serif;cursor:pointer}
 .rating-stars button.is-filled{color:#d89b00}
