@@ -106,3 +106,31 @@
 
 .roomform-home{color:inherit;text-decoration:none}
 .roomform-home:focus-visible{outline:2px solid var(--brand-green);outline-offset:4px}
+
+@media (min-width:900px) and (min-height:540px){
+  #app:has(> main > .layout){height:100dvh;display:flex;flex-direction:column}
+  #app:has(> main > .layout) > header{height:54px;flex:none}
+  #app > main:has(> .layout){
+    flex:1;min-height:0;display:flex;flex-direction:column;
+    padding-block:clamp(10px,2dvh,24px);
+  }
+  main:has(> .layout) > .intro{flex:none;margin-bottom:12px}
+  main:has(> .layout) > .intro h1{font-size:clamp(32px,5dvh,48px);margin-bottom:5px}
+  .layout{
+    flex:1;min-height:0;align-items:stretch;
+    grid-template-columns:clamp(190px,16vw,290px) minmax(0,1fr) clamp(228px,29vw,460px);
+    grid-template-rows:minmax(0,1fr);
+  }
+  .layout > .panel{min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px}
+  .layout > .inspector{grid-column:auto}
+  .layout > .panel .line{margin-block:10px}
+  .layout > .stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+  .layout .viewport{min-height:0}
+  .layout #scene{height:100%}
+  .layout .map-viewport svg{max-height:clamp(90px,19dvh,170px)}
+  .layout .category-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+  .layout .category-list li{padding:5px;border:0}
+  .layout .category-link{width:100%;font-size:12px;padding:6px;gap:5px}
+  main:has(> .layout) > #status{flex:none;margin-top:4px}
+  main:has(> .layout) > #status:empty{display:none}
+}
