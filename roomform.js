@@ -15,16 +15,26 @@ const catalog = {
   Desk:[125,62,76,'#997a5a'], Bookcase:[82,34,175,'#82735e'],
   'Custom piece':[80,60,75,'#85938b']
 };
-const ikeaProducts = [
+const furnitureProducts = [
   {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', manufacturer:'IKEA', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', price:349, rating:3.9, inches:[70.875,34.625,26], color:'#858787'},
   {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', manufacturer:'IKEA', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', price:199, rating:4.5, inches:[24.75,29.5,26.75], color:'#697c4d'},
   {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', price:29.99, rating:4.5, inches:[35.375,21.625,17.75], color:'#554b41'},
   {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', price:234, rating:3.9, inches:[66.125,83.125,39.375], color:'#dcd6c9'},
   {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', manufacturer:'IKEA', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', price:109.99, rating:4.5, inches:[41.375,19.625,29.5], color:'#51463d'},
   {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', price:65, rating:4.5, inches:[31.5,11,79.5], color:'#ddd8ce'},
-  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', price:49.99, rating:4.7, inches:[30.125,15.375,30.125], color:'#e1dbcf'}
+  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', manufacturer:'IKEA', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', price:49.99, rating:4.7, inches:[30.125,15.375,30.125], color:'#e1dbcf'},
+  {"name":"Hennington","description":"Upholstered bed · king, bisque","sku":"APK-B756-KUB","manufacturer":"Ashley","url":"https://www.ashleyfurniture.com/p/hennington_king_upholstered_bed/APK-B756-KUB.html","type":"Bed","price":1499.99,"inches":[83.63,89.75,60],"color":"#c9b9a2","materials":["Fabric"],"rating":5,"bedSize":"King"},
+  {"name":"Porter","description":"Panel bed · king, rustic brown","sku":"APK-B697-KPB","manufacturer":"Ashley","url":"https://www.ashleyfurniture.com/p/porter_king_panel_bed/APK-B697-KPB.html","type":"Bed","price":999.99,"inches":[83.75,88.75,60.25],"color":"#74513b","materials":[],"rating":4.7,"bedSize":"King"},
+  {"name":"Telluride","description":"Executive desk · dark wood","sku":"375219877","manufacturer":"Raymour & Flanigan","url":"https://www.raymourflanigan.com/home-office/office-desks/telluride-executive-desk-375219877","type":"Desk","price":4659.95,"inches":[76,36,30],"color":"#563c32","materials":[],"rating":4.7},
+  {"name":"Sauder Palladia","description":"Executive desk · Wind Oak","sku":"69001212","manufacturer":"Berkshire Hathaway","url":"https://www.nfm.com/sauder-palladia-executive-desk-in-wind-oak-69001212/69001212.html","type":"Desk","price":449.97,"inches":[65.118,29.528,29.606],"color":"#51473c","materials":[]},
+  {"name":"Maxton","description":"Coffee table · mid-tone pine","sku":"6110234","manufacturer":"City","url":"https://www.cityfurniture.com/product/6110234/maxton-mid-tone-coffee-table","type":"Coffee table","price":299.95,"inches":[47.25,23.75,18.25],"color":"#967552","materials":["Solid wood"]},
+  {"name":"Russe","description":"Swivel accent chair · brown","sku":"18589917","manufacturer":"Rooms To Go","url":"https://www.roomstogo.com/furniture/product/russe-brown-swivel-chair/18589917","type":"Armchair","price":499.99,"inches":[28.5,29,29.5],"color":"#927662","materials":["Fabric"]},
+  {"name":"Baylor","description":"Swivel desk chair","sku":"havertys-baylor-desk-chair","manufacturer":"Havertys","url":"https://www.havertys.com/products/product-page/baylor-desk-chair","type":"Armchair","price":999.99,"inches":[25,25,39],"color":"#564434","materials":[],"rating":4},
+  {"name":"Contour Cloud Down","description":"6-piece modular sectional · canvas cream","sku":"399747","manufacturer":"Living Spaces","url":"https://www.livingspaces.com/pdp-contour-cloud-132-inch-6-piece-modular-pit-sectional-399747","type":"Sofa","price":8565,"inches":[160,124,24],"color":"#d8cec0","materials":["Fabric"]},
+  {"name":"White Arch","description":"Two-door bookcase cabinet · white","sku":"20080973018","manufacturer":"Bob’s Discount","url":"https://www.mybobs.com/home-decor/accent-storage/accent-cabinets-consoles/p/20080973018","type":"Bookcase","price":899,"inches":[39,17,72],"color":"#eeeae3","materials":["Fiberboard","Glass"]},
+  {"name":"Montia","description":"Five-shelf bookcase · light brown","sku":"regency-montia-bookcase","manufacturer":"Regency","url":"https://www.regencyfurniture.com/products/montia-bookcase-light-brown","type":"Bookcase","price":429.99,"inches":[58.25,17.25,76.25],"color":"#a3876b","materials":["Fiberboard","Metal"]}
 ];
-const ikeaUrl = product => 'https://www.ikea.com/us/en/p/'+product.slug+'/';
+const productUrl = product => product.url??('https://www.ikea.com/us/en/p/'+product.slug+'/');
 function piece(type,x,z,id=crypto.randomUUID()){
   const [w,d,h,color]=catalog[type];
   return {id,type,name:type,w,d,h,color,x,z,a:0};
@@ -253,8 +263,8 @@ function refresh(){
   const ed=el('editor');ed.replaceChildren();
   if(p){
     const heading=document.createElement('h2');heading.textContent='Edit furniture';ed.append(heading);
-    const product=ikeaProducts.find(entry=>entry.sku===p.sku);
-    if(product){const details=document.createElement('p');details.className='picker-note';details.textContent='IKEA article '+product.sku;ed.append(details);}
+    const product=furnitureProducts.find(entry=>entry.sku===p.sku);
+    if(product){const details=document.createElement('p');details.className='picker-note';details.textContent=product.manufacturer+' · '+product.sku;ed.append(details);}
     const label=document.createElement('label'),name=document.createElement('input');label.append('Name',name);
     name.value=p.name;name.maxLength=70;name.onchange=()=>{p.name=name.value.trim()||p.type;save();refresh();};ed.append(label);
     const dims=document.createElement('div');dims.className='fields space';ed.append(dims);
@@ -538,7 +548,7 @@ function drawMap(bad){
 }
 function showPieceName(tooltip,p,clientX,clientY){
   if(!p){tooltip.hidden=true;return;}
-  const product=ikeaProducts.find(item=>item.sku===p.sku);
+  const product=furnitureProducts.find(item=>item.sku===p.sku);
   const type=product?product.description.split(' · ')[0]:p.type;
   const name=product&&p.name===product.name+' '+type?product.name:p.name;
   tooltip.firstElementChild.textContent=name;
@@ -798,8 +808,9 @@ function catalogRow(product){
   const details=document.createElement('div');
   const name=document.createElement('strong');name.textContent=product.name;
   const desc=document.createElement('small');desc.textContent=product.description;
-  const link=document.createElement('a');link.href=ikeaUrl(product);link.target='_blank';link.rel='noopener noreferrer';
-  link.textContent='IKEA photos ↗';link.setAttribute('aria-label','See '+product.name+' product photos on IKEA');
+  const link=document.createElement('a');link.href=productUrl(product);link.target='_blank';link.rel='noopener noreferrer';
+  const retailer=product.manufacturer==='Berkshire Hathaway'?'NFM':product.manufacturer;
+  link.textContent=retailer+' photos ↗';link.setAttribute('aria-label','See '+product.name+' product photos at '+retailer);
   details.append(name,desc);
   if(product.price!==undefined){
     const price=document.createElement('small');price.textContent='Listed price '+formatPrice(product.price);details.append(price);
@@ -861,7 +872,7 @@ function setupCategoryFilter(render){
   const optionFor=beds?product=>product.bedSize:productType;
   const options=beds
     ? ['Queen','Single','Twin','King','Alaskan King','California King']
-    : [...new Set(ikeaProducts.filter(product=>category.types.includes(product.type)).map(productType))];
+    : [...new Set(furnitureProducts.filter(product=>category.types.includes(product.type)).map(productType))];
   return setupOptionFilter(beds?'Bed size':'Furniture type',options,(product,value)=>optionFor(product)===value,render);
 }
 const manufacturers=['IKEA','Ashley','Rooms To Go','Bob’s Discount','Berkshire Hathaway','Raymour & Flanigan','AFW','Havertys','City','Living Spaces','Regency'];
@@ -902,7 +913,6 @@ function setupOptionFilter(title,values,matches,render){
     reset(){for(const size of sizes)size.checked=false;all.checked=true;}
   };
 }
-const bedPriceMax=1199;
 const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',minimumFractionDigits:0,maximumFractionDigits:2});
 const formatPrice=value=>dollars.format(value);
 function setupPriceFilter(maxPrice,render){
@@ -948,8 +958,8 @@ function setupPriceFilter(maxPrice,render){
 function setupCatalog(){
   el('catalogTitle').textContent=category.name;
   const search=el('productSearch');
-  const categoryProducts=ikeaProducts.filter(product=>category.types.includes(product.type));
-  const maxPrice=category.slug==='beds'?bedPriceMax:Math.max(0,...categoryProducts.map(product=>product.price??0));
+  const categoryProducts=furnitureProducts.filter(product=>category.types.includes(product.type));
+  const maxPrice=Math.max(0,...categoryProducts.map(product=>product.price??0));
   const priceFilter=maxPrice>0?setupPriceFilter(maxPrice,renderCatalog):null;
   const ratingFilter=setupRatingFilter(renderCatalog);
   const categoryFilter=setupCategoryFilter(renderCatalog);
@@ -959,7 +969,7 @@ function setupCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
     const products=categoryProducts.filter(product=>{
       if(!categoryFilter.matches(product)||!materialsFilter.matches(product)||!manufacturerFilter.matches(product)||(priceFilter&&!priceFilter.matches(product))||!ratingFilter.matches(product))return false;
-      const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
+      const label=[product.name,product.description,product.manufacturer,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
       return words.every(word=>label.includes(word));
     });
     el('catalogCount').textContent=products.length+(products.length===1?' item':' items');
