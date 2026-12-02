@@ -16,13 +16,13 @@ const catalog = {
   'Custom piece':[80,60,75,'#85938b']
 };
 const ikeaProducts = [
-  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
-  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
-  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
-  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', inches:[66.125,83.125,39.375], color:'#dcd6c9'},
-  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
-  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
-  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
+  {name:'KLIPPAN', description:'Loveseat · Vissle gray', sku:'090.106.17', materials:["Plywood","Particleboard","Fiberboard","Metal","Fabric"], slug:'klippan-loveseat-vissle-gray-s09010617', type:'Sofa', inches:[70.875,34.625,26], color:'#858787'},
+  {name:'DYVLINGE', description:'Swivel chair · Kelinge green', sku:'305.708.38', materials:["Metal","Fabric","Plastic"], slug:'dyvlinge-swivel-chair-kelinge-green-30570838', type:'Armchair', inches:[24.75,29.5,26.75], color:'#697c4d'},
+  {name:'LACK', description:'Coffee table · black-brown', sku:'401.042.94', materials:["Particleboard","Fiberboard"], slug:'lack-coffee-table-black-brown-40104294', type:'Coffee table', inches:[35.375,21.625,17.75], color:'#554b41'},
+  {name:'MALM', description:'Bed frame · queen, white', sku:'902.494.83', materials:["Particleboard","Fiberboard"], slug:'malm-bed-frame-white-90249483', type:'Bed', bedSize:'Queen', inches:[66.125,83.125,39.375], color:'#dcd6c9'},
+  {name:'MICKE', description:'Desk · black-brown', sku:'102.447.43', materials:["Particleboard","Fiberboard","Metal"], slug:'micke-desk-black-brown-10244743', type:'Desk', inches:[41.375,19.625,29.5], color:'#51463d'},
+  {name:'BILLY', description:'Bookcase · white', sku:'205.220.46', materials:["Particleboard","Fiberboard"], slug:'billy-bookcase-white-20522046', type:'Bookcase', inches:[31.5,11,79.5], color:'#ddd8ce'},
+  {name:'KALLAX', description:'Shelf unit · white', sku:'206.316.39', materials:["Particleboard","Fiberboard"], slug:'kallax-shelf-unit-white-20631639', type:'Bookcase', inches:[30.125,15.375,30.125], color:'#e1dbcf'}
 ];
 const ikeaUrl = product => 'https://www.ikea.com/us/en/p/'+product.slug+'/';
 function piece(type,x,z,id=crypto.randomUUID()){
@@ -801,11 +801,16 @@ function setupCategoryFilter(render){
   const beds=category.slug==='beds';
   const productType=product=>product.description.split(' · ')[0];
   const optionFor=beds?product=>product.bedSize:productType;
-  const options=['All',...(beds
+  const options=beds
     ? ['Queen','Single','Twin','King','Alaskan King','California King']
-    : [...new Set(ikeaProducts.filter(product=>category.types.includes(product.type)).map(productType))])];
+    : [...new Set(ikeaProducts.filter(product=>category.types.includes(product.type)).map(productType))];
+  return setupOptionFilter(beds?'Bed size':'Furniture type',options,(product,value)=>optionFor(product)===value,render);
+}
+const commonMaterials=['Solid wood','Plywood','Particleboard','Fiberboard','Metal','Fabric','Leather','Plastic','Glass'];
+function setupOptionFilter(title,values,matches,render){
+  const options=['All',...values];
   const group=document.createElement('fieldset'),legend=document.createElement('legend');
-  group.className='catalog-option-filter';legend.textContent=beds?'Bed size':'Furniture type';group.append(legend);
+  group.className='catalog-option-filter';legend.textContent=title;group.append(legend);
   const checks=options.map((size,index)=>{
     const label=document.createElement('label'),input=document.createElement('input');
     input.type='checkbox';input.value=size;input.checked=index===0;
@@ -819,7 +824,7 @@ function setupCategoryFilter(render){
   });
   el('sizeFilters').before(group);
   return {
-    matches:product=>all.checked||sizes.some(size=>size.checked&&size.value===optionFor(product)),
+    matches:product=>all.checked||sizes.some(size=>size.checked&&matches(product,size.value)),
     reset(){for(const size of sizes)size.checked=false;all.checked=true;}
   };
 }
@@ -827,6 +832,7 @@ function setupCatalog(){
   el('catalogTitle').textContent=category.name;
   const search=el('productSearch'),fit=el('fitOnly');
   const categoryFilter=setupCategoryFilter(renderCatalog);
+  const materialsFilter=setupOptionFilter('Materials',commonMaterials,(product,value)=>product.materials.includes(value),renderCatalog);
   const limits=measurementLabels.map(name=>{
     const label=document.createElement('label'),input=document.createElement('input');
     label.append('Max '+name.toLowerCase()+' ('+state.unit+')',input);
@@ -836,7 +842,7 @@ function setupCatalog(){
   function renderCatalog(){
     const words=search.value.trim().toLowerCase().split(/\s+/);
     const products=ikeaProducts.filter(product=>{
-      if(!category.types.includes(product.type)||!categoryFilter.matches(product))return false;
+      if(!category.types.includes(product.type)||!categoryFilter.matches(product)||!materialsFilter.matches(product))return false;
       const label=[product.name,product.description,product.sku,product.sku.replaceAll('.','')].join(' ').toLowerCase();
       const dimensions=product.inches.map(inches=>inches*2.54);
       if(!words.every(word=>label.includes(word))||limits.some((input,i)=>input.value!==''&&dimensions[i]>input.valueAsNumber*factor()+1e-6))return false;
@@ -849,7 +855,7 @@ function setupCatalog(){
   }
   for(const input of [search,fit,...limits])input.addEventListener('input',renderCatalog);
   el('clearFilters').onclick=()=>{
-    search.value='';fit.checked=false;categoryFilter.reset();
+    search.value='';fit.checked=false;categoryFilter.reset();materialsFilter.reset();
     for(const input of limits)input.value='';
     renderCatalog();search.focus();
   };
