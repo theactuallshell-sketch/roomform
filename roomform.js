@@ -244,7 +244,13 @@ function doorSwing(a,angle=doorWallLimit(a),leafAngle=angle){
     const inward=a.w*u*Math.sin(turn);
     return [x+dx*inward,y,z+dz*inward];
   };
-  return {leaf:(u,y)=>point(u,y,leafAngle),arc:Array.from({length:25},(_,i)=>point(1,0,angle*i/24))};
+  // Keep the door's back face on the part of the swing it has already cleared.
+  const edgeAngle=Math.min(leafAngle,Math.atan2(4,a.w));
+  return {
+    leaf:(u,y)=>point(u,y,leafAngle),
+    backLeaf:(u,y)=>point(u,y,leafAngle-edgeAngle),
+    arc:Array.from({length:25},(_,i)=>point(1,0,angle*i/24))
+  };
 }
 function additionFits(a){
   const {w,d,h}=state.room;
@@ -451,7 +457,7 @@ function draw(bad,doorStops){
     const pose=window?0:doorAngle(a,limit);
     const swing=window?null:doorSwing(a,limit,pose);
     const wall=(u,v)=>wallPoint(a.wall,a.offset+a.w*u,a.sill+a.h*v);
-    const leaf=swing?(u,v)=>swing.leaf(u,a.sill+a.h*v):wall;
+    let leaf=swing?(u,v)=>swing.leaf(u,a.sill+a.h*v):wall;
     const rectangle=project=>[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>view(project(u,v)));
     if(part==='guide'){
       ctx.save();ctx.beginPath();
@@ -474,8 +480,29 @@ function draw(bad,doorStops){
         [x2+dx+dy,y2+dy-dx],[x1-dx+dy,y1-dy-dx]]});
       return;
     }
-    const panel=rectangle(leaf),outside=!backWalls.includes(a.wall);
+    const outside=!backWalls.includes(a.wall);
     if(!window&&outside&&pose<=1e-5)return;
+    if(swing&&pose>1e-5){
+      const back=(u,v)=>swing.backLeaf(u,a.sill+a.h*v);
+      const frontFace=rectangle(leaf),backFace=rectangle(back);
+      const [hinge,tip,topTip,topHinge]=frontFace;
+      const [,backTip,backTopTip]=backFace;
+      const facing=points=>{
+        const [[x,y],[u,v],[m,n]]=points;
+        return ((u-x)*(n-y)-(v-y)*(m-x))*(a.wall<2?1:-1)>0;
+      };
+      const edges=[
+        {face:[tip,backTip,backTopTip,topTip],fill:'#b78855'},
+        {face:[topHinge,topTip,backTopTip],fill:'#f1d9b5'},
+        {face:[hinge,backTip,tip],fill:'#bd9266'}
+      ];
+      for(const {face,fill} of edges){
+        if(!facing(face))continue;
+        polygon(face,fill,color);hits.push({addition:a,poly:face});
+      }
+      if(!facing(frontFace))leaf=back;
+    }
+    const panel=rectangle(leaf);
     hits.push({addition:a,poly:panel});
     const point=(u,v)=>view(leaf(u,v));
     ctx.save();
