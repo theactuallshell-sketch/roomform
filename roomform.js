@@ -7,7 +7,7 @@ const furnitureCategories=[
   {name:'Shelves',choice:'a shelf',slug:'shelves',types:['Bookcase']}
 ];
 const category=furnitureCategories.find(entry=>entry.slug===document.body.dataset.category);
-document.getElementById('app').innerHTML=category?"<header><a class=\"roomform-home\" href=\"./\" aria-label=\"Roomform room planner\"><strong>Room<span>form</span></strong></a></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Details</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">Door</button><button id=\"addWindow\" type=\"button\">Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\" hidden><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p>\n</main>";
+document.getElementById('app').innerHTML=category?"<header><a class=\"roomform-home\" href=\"./\" aria-label=\"Roomform room planner\"><strong>Room<span>form</span></strong></a></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Details</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">Door</button><button id=\"addWindow\" type=\"button\">Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\" hidden><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p><p class=\"addition-warning\" id=\"doorStatus\" role=\"status\" hidden></p>\n</main>";
 const el = id => document.getElementById(id);
 const catalog = {
   Sofa:[210,92,86,'#a77c61'], Armchair:[86,86,92,'#839274'],
@@ -142,7 +142,27 @@ function check(){
       const q=state.items[j];issues.push(p.name+' overlaps '+q.name);bad.add(p.id);bad.add(q.id);
     }
   });
-  return {issues,bad};
+  const doorWarnings=[],doorStops=new Map();
+  const doors=state.additions.filter(a=>a.type==='door');
+  doors.forEach((door,i)=>{
+    if(!additionFits(door))return;
+    const limit=doorWallLimit(door);
+    const blockers=state.items.filter((p,k)=>p.h>door.sill&&swingIntersects(door,feet[k],limit));
+    if(!blockers.length)return;
+    const warning='Door '+(i+1)+' swing blocked by '+blockers.map(p=>p.name).join(', ');
+    issues.push(warning);doorWarnings.push(warning);
+    for(const p of blockers)bad.add(p.id);
+    if(!door.open)return;
+    let low=0,high=limit;
+    const polygons=blockers.map(p=>feet[state.items.indexOf(p)]);
+    for(let step=0;step<18;step++){
+      const midway=(low+high)/2;
+      if(polygons.some(poly=>swingIntersects(door,poly,midway)))high=midway;
+      else low=midway;
+    }
+    doorStops.set(door.id,low);
+  });
+  return {issues,bad,doorWarnings,doorStops};
 }
 function field(parent,label,val,callback,dimension=true,min=1,max=10000){
   const wrapping=document.createElement('label'),input=document.createElement('input');
@@ -192,10 +212,34 @@ function wallPoint(wall,distance,y){
   if(wall===2)return [distance,y,d];
   return [0,y,distance];
 }
-function doorSwing(a){
+const roomOutline='#a98969';
+function doorWallLimit(a){
   const {w,d}=state.room;
+  const depth=a.wall%2?w:d;
+  if(depth<a.w)return Math.asin(depth/a.w);
+  return Math.acos(-Math.min(1,a.offset/a.w));
+}
+function swingIntersects(a,foot,angle){
+  const [hx,,hz]=wallPoint(a.wall,a.offset,0);
   const [dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][a.wall];
-  const angle=Math.asin(Math.min(1,(a.wall%2?w:d)/a.w));
+  const polygon=foot.map(([x,z])=>a.wall%2?[(z-hz),(x-hx)*dx]:[(x-hx),(z-hz)*dz]);
+  // Clip the footprint to the two radial boundaries of the inward sector.
+  const clip=(points,signedDistance)=>points.flatMap((p,i)=>{
+    const q=points[(i+1)%points.length],u=signedDistance(p),v=signedDistance(q);
+    const result=u>=0?[p]:[];
+    if((u>=0)!==(v>=0))result.push(p.map((n,k)=>n+(q[k]-n)*u/(u-v)));
+    return result;
+  });
+  const s=Math.sin(angle),c=Math.cos(angle);
+  const inside=clip(clip(polygon,([,y])=>y),([x,y])=>s*x-c*y);
+  return inside.some(([x,y],i)=>{
+    const [u,v]=inside[(i+1)%inside.length],ex=u-x,ey=v-y;
+    const t=ex||ey?clamp(-(x*ex+y*ey)/(ex*ex+ey*ey),0,1):0;
+    return Math.hypot(x+t*ex,y+t*ey)<a.w-1e-6;
+  });
+}
+function doorSwing(a,angle=doorWallLimit(a)){
+  const [dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][a.wall];
   const point=(u,y,turn)=>{
     const [x,,z]=wallPoint(a.wall,a.offset+a.w*u*Math.cos(turn),y);
     const inward=a.w*u*Math.sin(turn);
@@ -293,13 +337,17 @@ function refresh(){
   renderAdditions();redraw();
 }
 function redraw(){
-  const {issues,bad}=check();
-  const fit=el('fit');fit.textContent=issues.length?issues.length+' fit '+(issues.length===1?'issue':'issues'):state.items.length?'Everything fits':'Empty room';
+  const {issues,bad,doorWarnings,doorStops}=check();
+  const doorStatus=el('doorStatus');
+  const warning=doorWarnings.join('. ');
+  doorStatus.hidden=!warning;
+  if(doorStatus.textContent!==warning)doorStatus.textContent=warning;
+  const fit=el('fit');fit.textContent=doorWarnings.length?'Door swing blocked':issues.length?issues.length+' fit '+(issues.length===1?'issue':'issues'):state.items.length?'Everything fits':'Empty room';
   fit.classList.toggle('warn',issues.length>0);
-  draw(bad);
-  drawMap(bad);
+  draw(bad,doorStops);
+  drawMap(bad,doorStops);
 }
-function draw(bad){
+function draw(bad,doorStops){
   const W=canvas.clientWidth,H=canvas.clientHeight,dpr=devicePixelRatio||1;
   if(!W||!H)return;
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
@@ -323,7 +371,7 @@ function draw(bad){
     if(outline){ctx.strokeStyle=outline;ctx.lineWidth=1;ctx.stroke();}
   }
   const corners=[[0,0,0],[r.w,0,0],[r.w,0,r.d],[0,0,r.d]];
-  polygon(corners.map(view),'#d8bea1','#a98969');
+  polygon(corners.map(view),'#d8bea1',roomOutline);
   const grid= Math.max(25,Math.ceil(Math.max(r.w,r.d)/1250)*25);
   ctx.strokeStyle='#b4937355';ctx.lineWidth=1;ctx.beginPath();
   function line(a,b){ctx.moveTo(...view(a));ctx.lineTo(...view(b));}
@@ -360,13 +408,13 @@ function draw(bad){
   function opening(a){
     if(!additionFits(a))return;
     const start=a.offset,end=start+a.w,y=a.sill,upper=y+a.h,color=additionTypes[a.type].color;
-    const swing=a.type==='door'&&a.open?doorSwing(a):null;
+    const swing=a.type==='door'&&a.open?doorSwing(a,doorStops.get(a.id)):null;
     const leaf=(u,v)=>swing?swing.leaf(u,y+a.h*v):wallPoint(a.wall,start+a.w*u,y+a.h*v);
     const pts=[leaf(0,0),leaf(1,0),leaf(1,1),leaf(0,1)];
     if(swing){
       ctx.save();ctx.beginPath();
       swing.arc.map(view).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
-      ctx.strokeStyle=color;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.stroke();ctx.restore();
+      ctx.strokeStyle=roomOutline;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.stroke();ctx.restore();
     }
     const width=a.id===selectedAddition?3:2;
     if(topView){
@@ -534,7 +582,7 @@ function contains(poly,x,y){
 }
 const roomMap=el('roomMap'),mapPieces=el('mapPieces'),mapNodes=new Map();
 const sceneTooltip=el('sceneTooltip'),mapTooltip=el('mapTooltip');
-function drawMap(bad){
+function drawMap(bad,doorStops){
   const {w,d}=state.room,scale=Math.min(220/w,136/d);
   const left=(240-w*scale)/2,top=(156-d*scale)/2;
   const floor=el('mapFloor');
@@ -566,13 +614,13 @@ function drawMap(bad){
     glyph.setAttribute('stroke',additionTypes[a.type].color);
     glyph.setAttribute('stroke-width',opening?3:1.5);
     if(opening){
-      const swing=a.type==='door'&&a.open?doorSwing(a):null;
+      const swing=a.type==='door'&&a.open?doorSwing(a,doorStops.get(a.id)):null;
       const [x1,,z1]=wallPoint(a.wall,a.offset,0);
       const [x2,,z2]=swing?swing.leaf(1,0):wallPoint(a.wall,a.offset+a.w,0);
       if(swing){
         const arc=document.createElementNS('http://www.w3.org/2000/svg','polyline');
         arc.setAttribute('points',swing.arc.map(([x,,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
-        arc.setAttribute('fill','none');arc.setAttribute('stroke',additionTypes.door.color);
+        arc.setAttribute('fill','none');arc.setAttribute('stroke',roomOutline);
         arc.setAttribute('stroke-dasharray','3 2');arc.setAttribute('pointer-events','none');
         features.append(arc);
       }
@@ -823,14 +871,13 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   drag=null;refresh();
 };
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.closest('.stage').addEventListener('wheel',e=>{
-  if(e.ctrlKey||!e.deltaY)return;
+document.addEventListener('wheel',e=>{
+  if(!e.deltaY||!e.target.closest?.('.stage,.map-viewport'))return;
   e.preventDefault();
-  if(drag)return;
   const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
-  const steps=Math.max(-3,Math.min(3,-e.deltaY*unit/100));
+  const steps=clamp(-e.deltaY*unit/100,-3,3);
   zoomBy(steps);
-},{passive:false});
+},{capture:true,passive:false});
 }
 function paintPreview(canvas,product){
   const [w,d,h]=product.inches;
