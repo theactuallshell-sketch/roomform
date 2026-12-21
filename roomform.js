@@ -152,7 +152,6 @@ function check(){
     const warning='Door '+(i+1)+' swing blocked by '+blockers.map(p=>p.name).join(', ');
     issues.push(warning);doorWarnings.push(warning);
     for(const p of blockers)bad.add(p.id);
-    if(!door.open)return;
     let low=0,high=limit;
     const polygons=blockers.map(p=>feet[state.items.indexOf(p)]);
     for(let step=0;step<18;step++){
@@ -365,10 +364,10 @@ function draw(bad,doorStops){
     const u=(x-ox)/scale,v=(y-oy)/scale/tilt;
     return [r.w/2+c*u+s*v,r.d/2-s*u+c*v];
   };
-  function polygon(points,color,outline){
+  function polygon(points,color,outline,width=1){
     ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     if(color){ctx.fillStyle=color;ctx.fill();}
-    if(outline){ctx.strokeStyle=outline;ctx.lineWidth=1;ctx.stroke();}
+    if(outline){ctx.strokeStyle=outline;ctx.lineWidth=width;ctx.stroke();}
   }
   const corners=[[0,0,0],[r.w,0,0],[r.w,0,r.d],[0,0,r.d]];
   polygon(corners.map(view),'#d8bea1',roomOutline);
@@ -407,30 +406,37 @@ function draw(bad,doorStops){
   hits=[];
   function opening(a){
     if(!additionFits(a))return;
-    const start=a.offset,end=start+a.w,y=a.sill,upper=y+a.h,color=additionTypes[a.type].color;
-    const swing=a.type==='door'&&a.open?doorSwing(a,doorStops.get(a.id)):null;
-    const leaf=(u,v)=>swing?swing.leaf(u,y+a.h*v):wallPoint(a.wall,start+a.w*u,y+a.h*v);
-    const pts=[leaf(0,0),leaf(1,0),leaf(1,1),leaf(0,1)];
+    const window=a.type==='window',color=additionTypes[a.type].color;
+    const width=a.id===selectedAddition?3:2;
+    const swing=window?null:doorSwing(a,doorStops.get(a.id));
+    const wall=(u,v)=>wallPoint(a.wall,a.offset+a.w*u,a.sill+a.h*v);
+    const leaf=a.open&&swing?(u,v)=>swing.leaf(u,a.sill+a.h*v):wall;
+    const rectangle=project=>[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>view(project(u,v)));
     if(swing){
       ctx.save();ctx.beginPath();
       swing.arc.map(view).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
       ctx.strokeStyle=roomOutline;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.stroke();ctx.restore();
     }
-    const width=a.id===selectedAddition?3:2;
     if(topView){
-      ctx.beginPath();line(pts[0],pts[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-      const [[x1,y1],[x2,y2]]=pts.slice(0,2).map(view);
+      const [[x1,y1],[x2,y2]]=rectangle(leaf);
+      ctx.beginPath();line(leaf(0,0),leaf(1,0));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
       const length=Math.hypot(x2-x1,y2-y1);
       const dx=5*(x2-x1)/length,dy=5*(y2-y1)/length;
       hits.push({addition:a,poly:[[x1-dx-dy,y1-dy+dx],[x2+dx-dy,y2+dy+dx],
         [x2+dx+dy,y2+dy-dx],[x1-dx+dy,y1-dy-dx]]});
       return;
     }
-    const panel=pts.map(view),window=a.type==='window';
+    const panel=rectangle(leaf),outside=!backWalls.includes(a.wall);
     hits.push({addition:a,poly:panel});
-    const outside=window&&!backWalls.includes(a.wall);
+    if(!window&&outside){
+      ctx.save();ctx.setLineDash([5,4]);
+      polygon(rectangle(wall),null,color,width);ctx.restore();
+      if(!a.open)return;
+    }
     const point=(u,v)=>view(leaf(u,v));
-    ctx.save();polygon(panel,window?(outside?'#a6d8f36b':'#c1e4f4ce'):'#e8cda7');ctx.clip();
+    ctx.save();
+    polygon(panel,window?(outside?'#a6d8f36b':'#c1e4f4ce'):'#e8cda7');
+    ctx.clip();
     if(window){
       ctx.beginPath();
       for(const u of [0,.5])for(const v of [0,.5]){
@@ -438,28 +444,26 @@ function draw(bad,doorStops){
         ctx.moveTo(...point(u+.24,v+.12));ctx.lineTo(...point(u+.36,v+.24));
       }
       ctx.strokeStyle=outside?'#a8ccdf88':'#bfddea88';ctx.lineWidth=1.2;ctx.stroke();
-    }else if(!window){
-      ctx.save();
+    }else{
       for(let i=1;i<18;i++){
         const u=i/18,bend=Math.sin(i*2.4)*.028;
         ctx.beginPath();ctx.moveTo(...point(u,0));
         ctx.bezierCurveTo(...point(u+bend,.28),...point(u-bend,.68),...point(u+bend*.35,1));
         ctx.strokeStyle=i%3===0?'#a8733f55':'#b17a4138';ctx.lineWidth=i%3===0?1:.65;ctx.stroke();
       }
-      ctx.restore();
     }
+    ctx.restore();
+    ctx.save();ctx.lineWidth=width;
+    const outline=window?'#000':color;
+    polygon(panel,null,outline,width);
     ctx.beginPath();
-    panel.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
     if(window){
-      ctx.strokeStyle='#000';ctx.lineWidth=width;ctx.stroke();
-      ctx.beginPath();
-      const middle=start+a.w/2;
-      line(wallPoint(a.wall,middle,y),wallPoint(a.wall,middle,upper));
-      line(wallPoint(a.wall,start,y+a.h/2),wallPoint(a.wall,end,y+a.h/2));
-    }else if(!window){
+      line(wall(.5,0),wall(.5,1));
+      line(wall(0,.5),wall(1,.5));
+    }else{
       ctx.moveTo(...point(.77,.48));ctx.lineTo(...point(.89,.48));
     }
-    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.restore();
+    ctx.strokeStyle=outline;ctx.stroke();ctx.restore();
   }
   const openingMotion=drag?.preview?drag:settlingOpening;
   const openings=state.additions.filter(isOpening).flatMap(a=>
@@ -614,9 +618,9 @@ function drawMap(bad,doorStops){
     glyph.setAttribute('stroke',additionTypes[a.type].color);
     glyph.setAttribute('stroke-width',opening?3:1.5);
     if(opening){
-      const swing=a.type==='door'&&a.open?doorSwing(a,doorStops.get(a.id)):null;
+      const swing=a.type==='door'?doorSwing(a,doorStops.get(a.id)):null;
       const [x1,,z1]=wallPoint(a.wall,a.offset,0);
-      const [x2,,z2]=swing?swing.leaf(1,0):wallPoint(a.wall,a.offset+a.w,0);
+      const [x2,,z2]=a.open&&swing?swing.leaf(1,0):wallPoint(a.wall,a.offset+a.w,0);
       if(swing){
         const arc=document.createElementNS('http://www.w3.org/2000/svg','polyline');
         arc.setAttribute('points',swing.arc.map(([x,,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
