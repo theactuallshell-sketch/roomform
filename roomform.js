@@ -116,6 +116,7 @@ function validate(data){
       ? Number.isInteger(a.wall)&&num(a.wall,0,3)&&num(a.offset,0,10000)&&num(a.h,1,10000)&&num(a.sill,0,10000)
       : num(a.x,0,10000)&&num(a.z,0,10000)&&num(a.drop,0,10000)&&(a.type!=='flush'||a.drop===0);
     if(!valid||(a.type==='door'&&a.open!==undefined&&typeof a.open!=='boolean'))throw Error('Invalid addition dimensions');
+    if(isOpening(a))a.offset=openingOffset(a,a.offset,data.room);
     additionIds.add(a.id);
   }
   return data;
@@ -204,7 +205,10 @@ function add(type,product){
   refresh();
   if(!product)el('editDetails').open=true;
 }
-function wallLength(wall){return wall%2?state.room.d:state.room.w;}
+function wallLength(wall,room=state.room){return wall%2?room.d:room.w;}
+function openingOffset(a,offset=a.offset,room=state.room){
+  return clamp(offset,0,Math.max(0,wallLength(a.wall,room)-a.w));
+}
 function wallPoint(wall,distance,y){
   const {w,d}=state.room;
   if(wall===0)return [distance,y,0];
@@ -251,7 +255,7 @@ function additionFits(a){
   const {w,d,h}=state.room;
   const radius=a.w/2;
   return isOpening(a)
-    ? a.offset+a.w<=wallLength(a.wall)+1e-6&&a.sill+a.h<=h+1e-6
+    ? a.offset>=0&&a.offset+a.w<=wallLength(a.wall)+1e-6&&a.sill+a.h<=h+1e-6
     : a.x-radius>=-1e-6&&a.x+radius<=w+1e-6&&a.z-radius>=-1e-6&&a.z+radius<=d+1e-6&&a.drop<=h+1e-6;
 }
 function addRoomFeature(type){
@@ -286,11 +290,12 @@ function renderAdditions(){
   });
   if(isOpening(a)){
     additionSelect(panel,'Wall',wallLabels.map((label,i)=>[i,label]),a.wall,value=>{
-      a.wall=Number(value);a.offset=Math.min(a.offset,Math.max(0,wallLength(a.wall)-a.w));save();refresh();
+      a.wall=Number(value);a.offset=openingOffset(a);save();refresh();
     });
     const dims=document.createElement('div');dims.className='fields pair';panel.append(dims);
-    field(dims,'Width',a.w,v=>a.w=v);field(dims,'Height',a.h,v=>a.h=v);
-    field(panel,a.wall%2?'Offset from back corner':'Offset from left corner',a.offset,v=>a.offset=v,true,0);
+    field(dims,'Width',a.w,v=>{a.w=v;a.offset=openingOffset(a);},true,1,wallLength(a.wall));
+    field(dims,'Height',a.h,v=>a.h=v);
+    field(panel,a.wall%2?'Offset from back corner':'Offset from left corner',a.offset,v=>a.offset=openingOffset(a,v),true,0,Math.max(0,wallLength(a.wall)-a.w));
     if(a.type==='window')field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
   }else{
     const pos=document.createElement('div');pos.className='fields pair';panel.append(pos);
@@ -315,7 +320,10 @@ function renderAdditions(){
 function refresh(){
   const r=state.room, p=current(), room=el('roomFields');
   el('units').value=state.unit;room.replaceChildren();
-  for(const [k,label] of [['w','Width'],['d','Depth'],['h','Height']])field(room,label,r[k],v=>r[k]=v);
+  for(const [k,label] of [['w','Width'],['d','Depth'],['h','Height']])field(room,label,r[k],v=>{
+    r[k]=v;
+    for(const a of state.additions)if(isOpening(a))a.offset=openingOffset(a);
+  });
   el('roomSize').textContent=[r.w,r.d,r.h].map(display).join(' × ')+' '+state.unit;
   const ed=el('editor');ed.replaceChildren();
   if(p){
@@ -444,6 +452,11 @@ function draw(bad,doorStops){
     ctx.restore();
   }
   hits=[];
+  function openingBorder(panel,color,width,dash=[]){
+    // Stroke inside the opening so a frame touching a corner stays inside its wall.
+    ctx.save();polygon(panel);ctx.clip();ctx.setLineDash(dash);
+    polygon(panel,null,color,2*width);ctx.restore();
+  }
   function opening(a,part='leaf'){
     if(!additionFits(a))return;
     const window=a.type==='window',color=additionTypes[a.type].color;
@@ -462,7 +475,7 @@ function draw(bad,doorStops){
     }
     if(part==='frame'){
       const frame=rectangle(wall);
-      ctx.save();ctx.setLineDash([5,4]);polygon(frame,null,color,width);ctx.restore();
+      openingBorder(frame,color,width,[5,4]);
       hits.push({addition:a,poly:frame});
       return;
     }
@@ -500,7 +513,7 @@ function draw(bad,doorStops){
     ctx.restore();
     ctx.save();ctx.lineWidth=width;
     const outline=window?'#000':color;
-    polygon(panel,null,outline,width);
+    openingBorder(panel,outline,width);
     ctx.beginPath();
     if(window){
       line(wall(.5,0),wall(.5,1));
@@ -511,10 +524,10 @@ function draw(bad,doorStops){
     ctx.strokeStyle=outline;ctx.stroke();ctx.restore();
   }
   const openingMotion=drag?.preview?drag:settlingOpening;
-  const openings=state.additions.filter(isOpening).flatMap(a=>
+  const openings=state.additions.filter(isOpening).map(a=>
     !topView&&openingMotion?.addition===a&&openingMotion.preview
-      ? wrappedOpening(a,openingMotion.preview.position,openingMotion.preview.sill)
-      : [a]);
+      ? wallOpeningPreview(a,openingMotion.preview.position,openingMotion.preview.sill)
+      : a);
   const doors=openings.filter(a=>a.type==='door');
   if(!topView){
     for(const i of backWalls)wallPanel(i,false,openings);
@@ -777,18 +790,16 @@ function openingCenter(a){
   const starts=perimeterStarts(),center=a.offset+a.w/2;
   return starts[a.wall]+(a.wall<2?center:wallLength(a.wall)-center);
 }
-function wrappedOpening(a,position,sill){
+function wallOpeningPreview(a,position,sill){
   const starts=perimeterStarts(),length=starts[4];
-  const first=((position-a.w/2)%length+length)%length,last=first+a.w;
-  const visible=[];
-  for(let interval=0;interval<8;interval++){
-    const wall=interval%4,lap=interval>=4?length:0;
-    const base=starts[wall]+lap,lo=Math.max(first,base),hi=Math.min(last,starts[wall+1]+lap);
-    if(hi-lo<.001)continue;
-    const w=hi-lo,offset=wall<2?lo-base:wallLength(wall)-(hi-base);
-    visible.push({...a,wall,w,offset:Math.max(0,offset),sill,open:false});
-  }
-  return visible;
+  const center=((position%length)+length)%length;
+  const wall=starts.slice(1).findIndex(end=>center<end);
+  if(wall<0||wallLength(wall)<a.w)return a;
+  const fromStart=center-starts[wall];
+  const along=wall<2?fromStart:wallLength(wall)-fromStart;
+  const preview={...a,wall,sill,open:false};
+  preview.offset=openingOffset(preview,along-a.w/2);
+  return preview;
 }
 let openingFrame=0,settlingOpening;
 function animateOpening(active){
@@ -1200,7 +1211,7 @@ document.addEventListener('keydown',event=>{
     }else{
       if(isOpening(copy)){
         const max=wallLength(copy.wall)-copy.w;
-        copy.offset=clamp(copy.offset+(copy.offset+12<=max?12:-12),0,max);
+        copy.offset=openingOffset(copy,copy.offset+(copy.offset+12<=max?12:-12));
         copy.sill=copy.type==='door'?0:clamp(copy.sill,0,h-copy.h);
       }else{
         const r=copy.w/2;
