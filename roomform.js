@@ -111,6 +111,7 @@ function validate(data){
   const additionIds=new Set();
   for(const a of data.additions){
     if(!a||typeof a.id!=='string'||additionIds.has(a.id)||!Object.hasOwn(additionTypes,a.type)||!num(a.w,1,10000))throw Error('Invalid addition');
+    if(a.type==='door')a.sill=0;
     const valid=isOpening(a)
       ? Number.isInteger(a.wall)&&num(a.wall,0,3)&&num(a.offset,0,10000)&&num(a.h,1,10000)&&num(a.sill,0,10000)
       : num(a.x,0,10000)&&num(a.z,0,10000)&&num(a.drop,0,10000)&&(a.type!=='flush'||a.drop===0);
@@ -290,7 +291,7 @@ function renderAdditions(){
     const dims=document.createElement('div');dims.className='fields pair';panel.append(dims);
     field(dims,'Width',a.w,v=>a.w=v);field(dims,'Height',a.h,v=>a.h=v);
     field(panel,a.wall%2?'Offset from back corner':'Offset from left corner',a.offset,v=>a.offset=v,true,0);
-    field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
+    if(a.type==='window')field(panel,'Height above floor',a.sill,v=>a.sill=v,true,0);
   }else{
     const pos=document.createElement('div');pos.className='fields pair';panel.append(pos);
     field(pos,'Center X',a.x,v=>a.x=v,true,0);field(pos,'Center depth',a.z,v=>a.z=v,true,0);
@@ -816,14 +817,14 @@ function moveOpeningIn3D(drag,x,y,release=false){
     const axes=wallAxes(wall),max=wallLength(wall)-a.w;
     const [distance,height]=wallCoordinates(axes,x,y,a.offset+grab.along);
     const raw=distance-grab.along;
-    const heightMax=h-a.h;
+    const heightMax=a.type==='door'?0:Math.max(0,h-a.h);
     const candidates=[[clamp(raw,0,max),clamp(height-grab.up,0,heightMax)]];
     for(const offset of [0,max]){
       const [,py]=sceneView(wallPoint(wall,offset+grab.along,grab.up));
       candidates.push([offset,clamp((y-py)/axes.rise,0,heightMax)]);
     }
     const lengthSquared=axes.dx**2+axes.dy**2;
-    for(const sill of [0,heightMax]){
+    for(const sill of heightMax>0?[0,heightMax]:[0]){
       const [px,py]=sceneView(wallPoint(wall,grab.along,sill+grab.up));
       const offset=((x-px)*axes.dx+(y-py)*axes.dy)/lengthSquared;
       candidates.push([clamp(offset,0,max),sill]);
@@ -1200,7 +1201,7 @@ document.addEventListener('keydown',event=>{
       if(isOpening(copy)){
         const max=wallLength(copy.wall)-copy.w;
         copy.offset=clamp(copy.offset+(copy.offset+12<=max?12:-12),0,max);
-        copy.sill=clamp(copy.sill,0,h-copy.h);
+        copy.sill=copy.type==='door'?0:clamp(copy.sill,0,h-copy.h);
       }else{
         const r=copy.w/2;
         copy.x=clamp(copy.x+(copy.x+12<=w-r?12:-12),r,w-r);
