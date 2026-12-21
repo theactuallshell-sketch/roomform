@@ -292,7 +292,11 @@ function draw(bad){
   if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
   const r=state.room, c=topView?1:Math.cos(angle),s=topView?0:Math.sin(angle),tilt=topView?1:.57, rise=topView?0:.82;
-  const scale=zoom*Math.min((W-35)/(Math.abs(c)*r.w+Math.abs(s)*r.d), (H-35)/((Math.abs(s)*r.w+Math.abs(c)*r.d)*tilt+r.h*rise));
+  // The room diagonal bounds the projection at every orbit angle.
+  const diagonal=Math.hypot(r.w,r.d);
+  const fitWidth=topView?r.w:diagonal;
+  const fitHeight=topView?r.d:diagonal*tilt+r.h*rise;
+  const scale=zoom*Math.min((W-35)/fitWidth,(H-35)/fitHeight);
   const ox=W/2,oy=H/2+scale*r.h*rise/2;
   const view=([x,y,z])=>[ox+scale*(c*(x-r.w/2)-s*(z-r.d/2)),oy+scale*(tilt*(s*(x-r.w/2)+c*(z-r.d/2))-rise*y)];
   sceneView=view;
