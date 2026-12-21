@@ -7,7 +7,7 @@ const furnitureCategories=[
   {name:'Shelves',choice:'a shelf',slug:'shelves',types:['Bookcase']}
 ];
 const category=furnitureCategories.find(entry=>entry.slug===document.body.dataset.category);
-document.getElementById('app').innerHTML=category?"<header><a class=\"roomform-home\" href=\"./\" aria-label=\"Roomform room planner\"><strong>Room<span>form</span></strong></a></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Details</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">Door</button><button id=\"addWindow\" type=\"button\">Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\" hidden><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p><p class=\"addition-warning\" id=\"doorStatus\" role=\"status\" hidden></p>\n</main>";
+document.getElementById('app').innerHTML=category?"<header><a class=\"roomform-home\" href=\"./\" aria-label=\"Roomform room planner\"><strong>Room<span>form</span></strong></a></header>\n<main class=\"browse\">\n<div class=\"browse-heading\"><h1 id=\"catalogTitle\"></h1><p id=\"catalogCount\" aria-live=\"polite\"></p></div>\n<div class=\"browse-layout\">\n<aside class=\"panel browse-filters\" aria-labelledby=\"filterHeading\">\n<h2 id=\"filterHeading\">Filters</h2>\n<label>Search<input id=\"productSearch\" type=\"search\" placeholder=\"Name or article number\"></label>\n<button id=\"clearFilters\" type=\"button\" class=\"full\">Clear filters</button>\n</aside>\n<section class=\"panel browse-results\" aria-label=\"Furniture results\">\n<div class=\"browse-columns\" aria-hidden=\"true\"><span>Furniture</span><span>Width</span><span>Depth</span><span>Height</span><span></span></div>\n<ul id=\"products\" class=\"browse-list\"></ul>\n<p id=\"noProducts\" class=\"browse-empty\" hidden>No items match your filters.</p>\n<p class=\"browse-status\" id=\"status\" role=\"status\"></p>\n</section>\n</div></main>":"<header><strong>Room<span>form</span></strong><small>3D room planner</small></header>\n<main>\n<div class=\"intro\"><div><h1>Plan your room</h1><p>Set your measurements, arrange furniture, and check what fits.</p></div><div class=\"actions\"><button id=\"export\">Export layout</button><button id=\"import\">Open layout</button><input id=\"file\" type=\"file\" accept=\".json,application/json\" hidden></div></div>\n<div class=\"layout\">\n<aside class=\"panel\"><h2>Room dimensions</h2>\n<label>Units<select id=\"units\"><option value=\"cm\">Centimeters (cm)</option><option value=\"in\">Inches (in)</option></select></label>\n<div class=\"fields space\" id=\"roomFields\"></div>\n<div class=\"line\"></div><section aria-labelledby=\"additionsTitle\"><h2 id=\"additionsTitle\">Details</h2>\n<div class=\"addition-buttons\"><button id=\"addDoor\" type=\"button\">Door</button><button id=\"addWindow\" type=\"button\">Window</button></div>\n<div class=\"addition-buttons space\"><label>Ceiling light<select id=\"lightType\"><option value=\"flush\">Flush mount</option><option value=\"pendant\">Pendant</option></select></label><button id=\"addLight\" type=\"button\">+ Add</button></div>\n<div id=\"additionEditor\"></div></section>\n</aside>\n<section class=\"stage\" aria-label=\"Room preview\"><div class=\"toolbar\"><strong id=\"roomSize\"></strong><div class=\"tools\"><button id=\"perspective\" aria-pressed=\"true\">3D</button><button id=\"top\" aria-pressed=\"false\">Top</button><button id=\"left\" aria-label=\"Orbit left\">↶</button><button id=\"right\" aria-label=\"Orbit right\">↷</button><button id=\"minus\" aria-label=\"Zoom out\">−</button><button id=\"plus\" aria-label=\"Zoom in\">+</button><output id=\"zoomLevel\" aria-label=\"Room zoom\">100%</output></div></div>\n<div class=\"viewport\"><canvas id=\"scene\" aria-label=\"Interactive 3D furniture layout\"></canvas><div class=\"piece-tooltip\" id=\"sceneTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"footer\"><span><span class=\"mouse-help\">Drag items to move · right-drag to orbit · scroll to zoom</span><span class=\"touch-help\">Drag items to move · drag empty space to orbit in 3D</span></span><span id=\"fit\" class=\"badge\" aria-live=\"polite\"></span></div></section>\n<aside class=\"panel inspector\"><h2>Room map</h2><div class=\"map-viewport\"><svg id=\"roomMap\" viewBox=\"0 0 240 156\" role=\"group\" aria-label=\"Top-down room map\"><rect id=\"mapFloor\" fill=\"#e1cbb0\" stroke=\"#a98969\"></rect><g id=\"mapPieces\"></g><g id=\"mapAdditions\" aria-hidden=\"true\"></g></svg><div class=\"piece-tooltip\" id=\"mapTooltip\" hidden><strong></strong><small></small></div></div>\n<div class=\"line\"></div><section aria-labelledby=\"pickerTitle\"><h2 class=\"picker-head\" id=\"pickerTitle\">Pick furniture</h2><ul class=\"category-list\" id=\"categoryList\"></ul></section>\n<div class=\"line\"></div><details class=\"edit-details\" id=\"editDetails\" hidden><summary>Adjust selected piece</summary><div id=\"editor\"></div></details></aside>\n</div><p class=\"space\" id=\"status\" role=\"status\"></p><p class=\"addition-warning\" id=\"doorStatus\" role=\"status\" hidden></p>\n</main>";
 const el = id => document.getElementById(id);
 const catalog = {
   Sofa:[210,92,86,'#a77c61'], Armchair:[86,86,92,'#839274'],
@@ -159,7 +159,7 @@ function check(){
       if(polygons.some(poly=>swingIntersects(door,poly,midway)))high=midway;
       else low=midway;
     }
-    doorStops.set(door.id,low);
+    doorStops.set(door.id,Math.max(0,low-.15/door.w));
   });
   return {issues,bad,doorWarnings,doorStops};
 }
@@ -237,14 +237,14 @@ function swingIntersects(a,foot,angle){
     return Math.hypot(x+t*ex,y+t*ey)<a.w-1e-6;
   });
 }
-function doorSwing(a,angle=doorWallLimit(a)){
+function doorSwing(a,angle=doorWallLimit(a),leafAngle=angle){
   const [dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][a.wall];
   const point=(u,y,turn)=>{
     const [x,,z]=wallPoint(a.wall,a.offset+a.w*u*Math.cos(turn),y);
     const inward=a.w*u*Math.sin(turn);
     return [x+dx*inward,y,z+dz*inward];
   };
-  return {leaf:(u,y)=>point(u,y,angle),arc:Array.from({length:25},(_,i)=>point(1,0,angle*i/24))};
+  return {leaf:(u,y)=>point(u,y,leafAngle),arc:Array.from({length:25},(_,i)=>point(1,0,angle*i/24))};
 }
 function additionFits(a){
   const {w,d,h}=state.room;
@@ -335,16 +335,49 @@ function refresh(){
   }else{ed.textContent='Add or select a piece to edit it.';}
   renderAdditions();redraw();
 }
+const doorMotions=new Map();
+let doorFrame=0,doorTime=0,fitSnapshot;
+function doorAngle(a,limit){
+  const motion=doorMotions.get(a);
+  if(!motion)return a.open?limit:0;
+  const t=clamp((doorTime-motion.start)/motion.duration,0,1);
+  const ease=a.open&&limit<doorWallLimit(a)?t*t*(2-t):1-(1-t)**3;
+  return clamp(motion.from+((a.open?limit:0)-motion.from)*ease,0,limit);
+}
+function animateDoors(now){
+  doorFrame=0;doorTime=now;
+  for(const [a,motion] of doorMotions){
+    if(now-motion.start>=motion.duration||!state.additions.includes(a))doorMotions.delete(a);
+  }
+  renderScene(true);
+  if(doorMotions.size)doorFrame=requestAnimationFrame(animateDoors);
+}
+function toggleDoor(a){
+  doorTime=performance.now();
+  const limit=fitSnapshot.doorStops.get(a.id)??doorWallLimit(a);
+  const from=doorAngle(a,limit);
+  a.open=!a.open;
+  const distance=Math.abs((a.open?limit:0)-from);
+  if(distance>1e-5){
+    doorMotions.set(a,{from,start:doorTime,duration:Math.max(95,235*distance/Math.PI)});
+    if(!doorFrame)doorFrame=requestAnimationFrame(animateDoors);
+  }else doorMotions.delete(a);
+}
+function renderScene(animated=false){
+  const {bad,doorStops}=fitSnapshot;
+  draw(bad,doorStops);
+  drawMap(bad,doorStops,animated);
+}
 function redraw(){
-  const {issues,bad,doorWarnings,doorStops}=check();
+  fitSnapshot=check();
+  const {issues,doorWarnings}=fitSnapshot;
   const doorStatus=el('doorStatus');
   const warning=doorWarnings.join('. ');
   doorStatus.hidden=!warning;
   if(doorStatus.textContent!==warning)doorStatus.textContent=warning;
   const fit=el('fit');fit.textContent=doorWarnings.length?'Door swing blocked':issues.length?issues.length+' fit '+(issues.length===1?'issue':'issues'):state.items.length?'Everything fits':'Empty room';
   fit.classList.toggle('warn',issues.length>0);
-  draw(bad,doorStops);
-  drawMap(bad,doorStops);
+  renderScene();
 }
 function draw(bad,doorStops){
   const W=canvas.clientWidth,H=canvas.clientHeight,dpr=devicePixelRatio||1;
@@ -384,7 +417,7 @@ function draw(bad,doorStops){
     if(!dashed){
       ctx.save();
       for(const a of openings){
-        if(a.wall!==i||a.type!=='door'||!a.open||!additionFits(a))continue;
+        if(a.wall!==i||a.type!=='door'||!additionFits(a)||doorAngle(a,doorStops.get(a.id)??doorWallLimit(a))<=1e-5)continue;
         const {offset,w,sill,h}=a;
         const hole=[[offset,sill],[offset+w,sill],[offset+w,sill+h],[offset,sill+h]]
           .map(([u,y])=>view(wallPoint(i,u,y)));
@@ -404,18 +437,27 @@ function draw(bad,doorStops){
     ctx.restore();
   }
   hits=[];
-  function opening(a){
+  function opening(a,part='leaf'){
     if(!additionFits(a))return;
     const window=a.type==='window',color=additionTypes[a.type].color;
     const width=a.id===selectedAddition?3:2;
-    const swing=window?null:doorSwing(a,doorStops.get(a.id));
+    const limit=doorStops.get(a.id)??doorWallLimit(a);
+    const pose=window?0:doorAngle(a,limit);
+    const swing=window?null:doorSwing(a,limit,pose);
     const wall=(u,v)=>wallPoint(a.wall,a.offset+a.w*u,a.sill+a.h*v);
-    const leaf=a.open&&swing?(u,v)=>swing.leaf(u,a.sill+a.h*v):wall;
+    const leaf=swing?(u,v)=>swing.leaf(u,a.sill+a.h*v):wall;
     const rectangle=project=>[[0,0],[1,0],[1,1],[0,1]].map(([u,v])=>view(project(u,v)));
-    if(swing){
+    if(part==='guide'){
       ctx.save();ctx.beginPath();
       swing.arc.map(view).forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
       ctx.strokeStyle=roomOutline;ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.stroke();ctx.restore();
+      return;
+    }
+    if(part==='frame'){
+      const frame=rectangle(wall);
+      ctx.save();ctx.setLineDash([5,4]);polygon(frame,null,color,width);ctx.restore();
+      hits.push({addition:a,poly:frame});
+      return;
     }
     if(topView){
       const [[x1,y1],[x2,y2]]=rectangle(leaf);
@@ -427,12 +469,8 @@ function draw(bad,doorStops){
       return;
     }
     const panel=rectangle(leaf),outside=!backWalls.includes(a.wall);
+    if(!window&&outside&&pose<=1e-5)return;
     hits.push({addition:a,poly:panel});
-    if(!window&&outside){
-      ctx.save();ctx.setLineDash([5,4]);
-      polygon(rectangle(wall),null,color,width);ctx.restore();
-      if(!a.open)return;
-    }
     const point=(u,v)=>view(leaf(u,v));
     ctx.save();
     polygon(panel,window?(outside?'#a6d8f36b':'#c1e4f4ce'):'#e8cda7');
@@ -470,21 +508,34 @@ function draw(bad,doorStops){
     !topView&&openingMotion?.addition===a&&openingMotion.preview
       ? wrappedOpening(a,openingMotion.preview.position,openingMotion.preview.sill)
       : [a]);
+  const doors=openings.filter(a=>a.type==='door');
   if(!topView){
     for(const i of backWalls)wallPanel(i,false,openings);
-    for(const a of openings)if(backWalls.includes(a.wall))opening(a);
+    for(const a of openings)if(a.type==='window'&&backWalls.includes(a.wall))opening(a);
   }
+  for(const door of doors)opening(door,'guide');
   const depth=([x,y,z])=>rise*(s*x+c*z)+tilt*y;
   const ordered=state.items.slice().sort((a,b)=>depth([a.x,0,a.z])-depth([b.x,0,b.z]));
+  const surfaces=[];
   for(const p of ordered){
     const outline=bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':null;
     const feet=footprint(p).map(([x,z])=>view([x,0,z]));
     polygon(feet,topView?p.color:'#66544833',outline);
     hits.push({id:p.id,poly:feet});
     if(topView)continue;
-    furnitureFaces(p,view,depth).forEach(f=>{polygon(f.poly,f.fill,f.fill);hits.push({id:p.id,poly:f.poly});});
+    for(const f of furnitureFaces(p,view,depth))surfaces.push({...f,id:p.id});
   }
   if(!topView){
+    for(const door of doors){
+      const limit=doorStops.get(door.id)??doorWallLimit(door);
+      const pose=doorAngle(door,limit);
+      const center=doorSwing(door,limit,pose).leaf(.5,door.sill+door.h/2);
+      surfaces.push({door,depth:depth(center)});
+    }
+    for(const f of surfaces.sort((a,b)=>a.depth-b.depth)){
+      if(f.door)opening(f.door);
+      else{polygon(f.poly,f.fill,f.fill);hits.push({id:f.id,poly:f.poly});}
+    }
     for(const i of [0,1,2,3])if(!backWalls.includes(i))wallPanel(i,true);
     ctx.save();
     ctx.beginPath();
@@ -493,7 +544,10 @@ function draw(bad,doorStops){
     ctx.strokeStyle='#5c6456';ctx.lineWidth=1.5;ctx.lineCap='round';ctx.setLineDash([1,5]);ctx.stroke();
     ctx.restore();
   }
-  for(const a of openings)if(topView||!backWalls.includes(a.wall))opening(a);
+  for(const a of openings){
+    if(topView||(a.type==='window'&&!backWalls.includes(a.wall)))opening(a);
+    else if(a.type==='door'&&!backWalls.includes(a.wall))opening(a,'frame');
+  }
   for(const a of state.additions){
     if(isOpening(a)||!additionFits(a))continue;
     const y=r.h-a.drop,color=additionTypes[a.type].color,[x,z]=view([a.x,y,a.z]);
@@ -586,29 +640,31 @@ function contains(poly,x,y){
 }
 const roomMap=el('roomMap'),mapPieces=el('mapPieces'),mapNodes=new Map();
 const sceneTooltip=el('sceneTooltip'),mapTooltip=el('mapTooltip');
-function drawMap(bad,doorStops){
+function drawMap(bad,doorStops,animated){
   const {w,d}=state.room,scale=Math.min(220/w,136/d);
   const left=(240-w*scale)/2,top=(156-d*scale)/2;
-  const floor=el('mapFloor');
-  for(const [key,value] of Object.entries({x:left,y:top,width:w*scale,height:d*scale}))floor.setAttribute(key,value);
-  const ids=new Set(state.items.map(p=>p.id));
-  for(const [id,shape] of mapNodes){
-    if(ids.has(id))continue;
-    shape.remove();mapNodes.delete(id);
-    mapTooltip.hidden=true;
-  }
-  for(const p of state.items){
-    let shape=mapNodes.get(p.id);
-    if(!shape){
-      shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
-      shape.dataset.id=p.id;shape.setAttribute('tabindex','0');shape.setAttribute('role','button');
-      mapNodes.set(p.id,shape);mapPieces.append(shape);
+  if(!animated){
+    const floor=el('mapFloor');
+    for(const [key,value] of Object.entries({x:left,y:top,width:w*scale,height:d*scale}))floor.setAttribute(key,value);
+    const ids=new Set(state.items.map(p=>p.id));
+    for(const [id,shape] of mapNodes){
+      if(ids.has(id))continue;
+      shape.remove();mapNodes.delete(id);
+      mapTooltip.hidden=true;
     }
-    shape.setAttribute('points',footprint(p).map(([x,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
-    shape.setAttribute('fill',p.color);
-    shape.setAttribute('stroke',bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':'#5e5144');
-    shape.setAttribute('aria-label',p.name);
-    shape.setAttribute('aria-pressed',String(p.id===selected));
+    for(const p of state.items){
+      let shape=mapNodes.get(p.id);
+      if(!shape){
+        shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+        shape.dataset.id=p.id;shape.setAttribute('tabindex','0');shape.setAttribute('role','button');
+        mapNodes.set(p.id,shape);mapPieces.append(shape);
+      }
+      shape.setAttribute('points',footprint(p).map(([x,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
+      shape.setAttribute('fill',p.color);
+      shape.setAttribute('stroke',bad.has(p.id)?'#a63d2d':p.id===selected?'#425e3b':'#5e5144');
+      shape.setAttribute('aria-label',p.name);
+      shape.setAttribute('aria-pressed',String(p.id===selected));
+    }
   }
   const features=el('mapAdditions');features.replaceChildren();
   for(const a of state.additions){
@@ -618,9 +674,10 @@ function drawMap(bad,doorStops){
     glyph.setAttribute('stroke',additionTypes[a.type].color);
     glyph.setAttribute('stroke-width',opening?3:1.5);
     if(opening){
-      const swing=a.type==='door'?doorSwing(a,doorStops.get(a.id)):null;
+      const limit=doorStops.get(a.id)??doorWallLimit(a);
+      const swing=a.type==='door'?doorSwing(a,limit,doorAngle(a,limit)):null;
       const [x1,,z1]=wallPoint(a.wall,a.offset,0);
-      const [x2,,z2]=a.open&&swing?swing.leaf(1,0):wallPoint(a.wall,a.offset+a.w,0);
+      const [x2,,z2]=swing?swing.leaf(1,0):wallPoint(a.wall,a.offset+a.w,0);
       if(swing){
         const arc=document.createElementNS('http://www.w3.org/2000/svg','polyline');
         arc.setAttribute('points',swing.arc.map(([x,,z])=>[left+x*scale,top+z*scale].join(',')).join(' '));
@@ -677,7 +734,7 @@ function selectMapItem(target){
 roomMap.onclick=e=>{
   const door=state.additions.find(a=>a.id===e.target.dataset?.openingId&&a.type==='door');
   if(door){
-    door.open=!door.open;selectedAddition=door.id;selectedKind='additions';save();refresh();
+    toggleDoor(door);selectedAddition=door.id;selectedKind='additions';save();refresh();
   }else selectMapItem(e.target);
 };
 roomMap.onkeydown=e=>{
@@ -722,7 +779,7 @@ function wrappedOpening(a,position,sill){
     const base=starts[wall]+lap,lo=Math.max(first,base),hi=Math.min(last,starts[wall+1]+lap);
     if(hi-lo<.001)continue;
     const w=hi-lo,offset=wall<2?lo-base:wallLength(wall)-(hi-base);
-    visible.push({...a,wall,w,offset:Math.max(0,offset),sill});
+    visible.push({...a,wall,w,offset:Math.max(0,offset),sill,open:false});
   }
   return visible;
 }
@@ -870,17 +927,20 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     cancelAnimationFrame(openingFrame);openingFrame=0;
   }
   const clickedDoor=e.type==='pointerup'&&e.button===0&&!drag.moved&&drag.addition?.type==='door';
-  if(clickedDoor)drag.addition.open=!drag.addition.open;
+  if(clickedDoor)toggleDoor(drag.addition);
   if(drag.p||drag.moved||clickedDoor)save();
   drag=null;refresh();
 };
 canvas.oncontextmenu=e=>e.preventDefault();
-document.addEventListener('wheel',e=>{
-  if(!e.deltaY||!e.target.closest?.('.stage,.map-viewport'))return;
+window.addEventListener('wheel',e=>{
+  const mode=e.deltaMode;
+  const delta=e.deltaY;
+  const target=e.target.closest?.('.stage,.map-viewport')||
+    document.elementFromPoint(e.clientX,e.clientY)?.closest('.stage,.map-viewport');
+  if(!target||!Number.isFinite(delta)||delta===0)return;
   e.preventDefault();
-  const unit=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
-  const steps=clamp(-e.deltaY*unit/100,-3,3);
-  zoomBy(steps);
+  const unit=mode===1?16:mode===2?canvas.clientHeight:1;
+  zoomBy(clamp(-delta*unit/100,-3,3));
 },{capture:true,passive:false});
 }
 function paintPreview(canvas,product){
@@ -1161,8 +1221,9 @@ el('top').onclick=()=>mode(true);el('perspective').onclick=()=>mode(false);
 el('left').onclick=()=>{angle-=Math.PI/8;mode(false);};el('right').onclick=()=>{angle+=Math.PI/8;mode(false);};
 function zoomBy(steps){
   zoom=Math.max(.35,Math.min(4,zoom*1.2**steps));
+  el('zoomLevel').textContent=Math.round(zoom*100)+'%';
   sceneTooltip.hidden=true;
-  redraw();
+  renderScene();
 }
 el('minus').onclick=()=>zoomBy(-1);el('plus').onclick=()=>zoomBy(1);
 el('export').onclick=()=>{
