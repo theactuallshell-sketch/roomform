@@ -773,7 +773,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   drag=null;refresh();
 };
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.addEventListener('wheel',e=>{
+canvas.closest('.stage').addEventListener('wheel',e=>{
   if(e.ctrlKey||!e.deltaY)return;
   e.preventDefault();
   if(drag)return;
