@@ -368,6 +368,12 @@ function renderScene(animated=false){
   draw(bad,doorStops);
   drawMap(bad,doorStops,animated);
 }
+function zoomBy(steps){
+  zoom=Math.max(.35,Math.min(4,zoom*1.2**steps));
+  el('zoomLevel').textContent=Math.round(zoom*100)+'%';
+  sceneTooltip.hidden=true;
+  renderScene();
+}
 function redraw(){
   fitSnapshot=check();
   const {issues,doorWarnings}=fitSnapshot;
@@ -1219,12 +1225,6 @@ el('units').onchange=e=>{state.unit=e.target.value;save();refresh();};
 function mode(top){sceneTooltip.hidden=true;topView=top;el('top').setAttribute('aria-pressed',String(top));el('perspective').setAttribute('aria-pressed',String(!top));redraw();}
 el('top').onclick=()=>mode(true);el('perspective').onclick=()=>mode(false);
 el('left').onclick=()=>{angle-=Math.PI/8;mode(false);};el('right').onclick=()=>{angle+=Math.PI/8;mode(false);};
-function zoomBy(steps){
-  zoom=Math.max(.35,Math.min(4,zoom*1.2**steps));
-  el('zoomLevel').textContent=Math.round(zoom*100)+'%';
-  sceneTooltip.hidden=true;
-  renderScene();
-}
 el('minus').onclick=()=>zoomBy(-1);el('plus').onclick=()=>zoomBy(1);
 el('export').onclick=()=>{
   const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
