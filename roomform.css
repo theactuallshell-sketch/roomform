@@ -157,6 +157,6 @@ main:has(> .layout) > #status{
 }
 main:has(> .layout) > #status{margin-top:4px}
 .layout .footer{
-  display:grid;grid-template-columns:minmax(0,1fr) 132px;
+  display:grid;grid-template-columns:minmax(0,1fr) 156px;
 }
 .layout .footer .badge{justify-self:end;white-space:nowrap}

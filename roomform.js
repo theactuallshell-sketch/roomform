@@ -386,7 +386,7 @@ function zoomBy(steps){
 function redraw(){
   fitSnapshot=check();
   const {issues,doorWarnings}=fitSnapshot;
-  const fit=el('fit');const fitLabel=doorWarnings.length?'Door swing blocked':issues.length?issues.length+' fit '+(issues.length===1?'issue':'issues'):state.items.length?'Everything fits':'Empty room';
+  const fit=el('fit');const fitLabel=doorWarnings.length?'Door swing blocked':issues.length?'Furniture out of bounds':state.items.length?'Everything fits':'Empty room';
   if(fit.textContent!==fitLabel)fit.textContent=fitLabel;
   fit.classList.toggle('warn',issues.length>0);
   renderScene();
