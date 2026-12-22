@@ -160,3 +160,13 @@ main:has(> .layout) > #status{margin-top:4px}
   display:grid;grid-template-columns:minmax(0,1fr) 156px;
 }
 .layout .footer .badge{justify-self:end;white-space:nowrap}
+
+#additionList{list-style:none;padding:0;margin:10px 0 0}
+#additionList li+li{border-top:1px solid #e5e3db}
+#additionList .addition-list-button{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  width:100%;padding:7px 8px;border:0;border-radius:5px;background:transparent;text-align:left;
+}
+#additionList .addition-list-button:hover{background:#efeee8}
+#additionList .addition-list-button[aria-pressed="true"]{background:#e4ecd9;color:#34482e}
+#additionList small{color:#555a4f;font-size:11px;text-align:right}
