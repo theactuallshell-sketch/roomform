@@ -139,8 +139,6 @@
   .layout .category-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
   .layout .category-list li{padding:5px;border:0}
   .layout .category-link{width:100%;font-size:12px;padding:6px;gap:5px}
-  main:has(> .layout) > #status{flex:none;margin-top:4px}
-  main:has(> .layout) > #status:empty{display:none}
 }
 
 @media (min-width:900px) and (min-height:540px) and (max-height:840px){
@@ -151,3 +149,14 @@
 
 .addition-buttons:has(> #addDoor){grid-template-columns:repeat(2,minmax(0,1fr))}
 #addDoor,#addWindow{text-align:center}
+
+/* Status changes must never resize the canvas during a drag. */
+main:has(> .layout) > :is(#status,#doorStatus){
+  flex:none;min-width:0;height:16px;line-height:16px;margin:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+main:has(> .layout) > #status{margin-top:4px}
+.layout .footer{
+  display:grid;grid-template-columns:minmax(0,1fr) 132px;
+}
+.layout .footer .badge{justify-self:end;white-space:nowrap}
