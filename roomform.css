@@ -151,7 +151,7 @@
 #addDoor,#addWindow{text-align:center}
 
 /* Status changes must never resize the canvas during a drag. */
-main:has(> .layout) > :is(#status,#doorStatus){
+main:has(> .layout) > #status{
   flex:none;min-width:0;height:16px;line-height:16px;margin:0;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
